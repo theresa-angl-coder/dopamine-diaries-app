@@ -1,0 +1,109 @@
+{# Gemeinsame Kacheln für Übersicht und Seite „Graphen“. Einbinden mit
+   {% import "_graphs.html" as G with context %}; Liste der Graphen kommt aus graph_registry.items(). #}
+{% set MN = med_info.names if med_info else 'Medikament' %}
+{% set BL = a.cmp.base_label if a.cmp else 'vor ' ~ MN %}{% set ML = a.cmp.med_label if a.cmp else 'seit ' ~ MN %}
+
+{# Zyklusphase eines Tages als kleines Schild (Puls heute) #}
+{% macro phtag(d) %}{% set ph = (a.cycle.phase_by_date or {}).get(d) if a.cycle else none %}{% if ph %} <span class="ph-tag">{{ {'Follikelphase': 'Follikel', 'Lutealphase': 'Luteal', 'vor der Periode': 'vor Periode'}.get(ph, ph) }}</span>{% endif %}{% endmacro %}
+
+{% macro box(id) %}<div class="chart-box"><canvas id="g_{{ id }}"></canvas></div>{% endmacro %}
+
+{% macro tile(g) %}
+{% if g.reason %}
+<div class="gt gt-off" data-theme="{{ g.theme }}" data-id="{{ g.id }}">
+  <h3>{{ g.title }}</h3>
+  <p class="gt-why">{{ g.reason }}</p>
+</div>
+{% elif g.id == 'flags' %}
+<div class="gt gt-wide gt-static" data-theme="{{ g.theme }}" data-id="flags">
+  <h3>{{ g.title }} <span class="muted" style="font-weight:400">· Faustregeln, keine Diagnose</span></h3>
+  {% if a.flags %}
+  <div class="notes">
+    {% for f in a.flags[:4] %}<div class="note note-{{ f.level }}"><b>{{ f.title }}</b>{% for d in f.details %}<span>{{ d }}</span>{% endfor %}</div>{% endfor %}
+  </div>
+  <div class="legend" style="margin-top:12px"><span class="li"><span class="sw" style="background:var(--warn)"></span>auffällig</span>
+    <span class="li"><span class="sw" style="background:var(--alert)"></span>bedenklich, mit Ärztin besprechen</span>
+    {% if a.flags|length > 4 %}<span class="li muted">+ {{ a.flags|length - 4 }} weitere im <a href="{{ url_for('report') }}" style="text-decoration:underline">Arztbericht</a></span>{% endif %}</div>
+  {% else %}<p class="small" style="margin:0">Gerade fällt nichts aus dem Rahmen.</p>{% endif %}
+</div>
+{% else %}
+<div class="gt cr" data-theme="{{ g.theme }}" data-id="{{ g.id }}" role="button" tabindex="0" aria-haspopup="dialog">
+  {% if g.id == 'day' and day_nav %}
+  <h3 class="gt-nav"><a class="daynav" href="{{ url_for('dashboard', tag=prev_day) }}" aria-label="Tag davor">←</a>
+    <span>{{ "Puls heute" if day == today else "Puls am " ~ (day|de_date_wd) }}{{ phtag(day) }}</span>
+    {% if day < today %}<a class="daynav" href="{{ url_for('dashboard', tag=next_day) }}" aria-label="Tag danach">→</a>{% endif %}</h3>
+  {% else %}<h3>{{ g.title }}{% if g.id == 'day' %}{{ phtag(day) }}{% endif %}</h3>{% endif %}
+  <div class="cr-main">
+  {%- if g.id == 'day' -%}
+    {% if profile.has_data %}{{ box('day') }}{% else %}<p class="muted small" style="margin:0">Keine Pulsdaten für diesen Tag.</p>{% endif %}
+  {%- elif g.id in ('sun', 'srose') -%}<div class="chart-box" id="g_{{ g.id }}"></div>
+  {%- elif g.id == 'radar' -%}<div class="chart-box radar-box"><canvas id="g_radar"></canvas></div>
+  {%- elif g.id == 'cal' -%}<div id="g_cal"></div>
+  {%- elif g.id == 'heat' -%}<div class="heat-wrap"><table class="heat">
+    <tr><th></th>{% for d in grid.dates %}<th class="num">{{ 'heute' if loop.last and d == today else d[8:10] ~ '.' ~ d[5:7] ~ '.' }}</th>{% endfor %}</tr>
+    {% for r in grid.rows %}<tr><td class="hl">{{ r.label }}</td>
+      {% for v in r.vals %}<td class="num heat-{{ 'x' if v is none else (0 if v == 0 else (1 if v <= 3 else (2 if v <= 6 else 3))) }}">{{ v if v is not none else '' }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {%- elif g.id == 'scycle' -%}{{ box('scycle') }}
+    <div class="ph-cards">
+      <div data-ph="Periode"><b>Periode</b><span class="ok">Gut:</span> locker, Technik, Mobilität<br><span class="ok">Aufbau/Reha:</span> leichte Übungen<br><span class="att">Achtung:</span> Eisen, Krämpfe</div>
+      <div data-ph="Follikelphase"><b>Follikel</b><span class="ok">Gut:</span> schwere Kraft, Intervalle<br><span class="ok">Aufbau/Reha:</span> beste Zeit zum Steigern<br><span class="ok">Verletzungsrisiko:</span> eher niedrig</div>
+      <div data-ph="Eisprung"><b>Eisprung</b><span class="ok">Gut:</span> Kraft noch hoch<br><span class="att">Verletzungsrisiko hoch:</span> Bänder lockerer – Sprünge, Landungen, Drehungen sauber</div>
+      <div data-ph="Lutealphase"><b>Luteal</b><span class="ok">Gut:</span> ruhige Ausdauer<br><span class="ok">Aufbau/Reha:</span> halten statt steigern<br><span class="att">Achtung:</span> Puls höher, trinken</div>
+      <div data-ph="vor der Periode"><b>Vor Periode</b><span class="ok">Gut:</span> locker, kürzer, Stabi<br><span class="att">Verletzungsrisiko erhöht:</span> Koordination, Müdigkeit</div>
+    </div>
+    <p class="ph-note">Orientierung, keine Regel und keine medizinische Beratung.</p>
+  {%- else -%}{{ box(g.id) }}{%- endif -%}
+  </div>
+  <aside class="cr-leg"></aside>
+  <div class="cr-txt" data-for="{{ g.id }}"></div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{# Erklärtexte (werden beim Antippen im Fenster gezeigt) + das Fenster selbst #}
+{% macro texts() %}
+<template id="gt-texts">
+  <div data-t="day"><p>Puls in 10-Minuten-Schritten, verglichen mit dem Ø zur gleichen Uhrzeit.</p>
+    {% if day_row and day_row.pre %}{% set rb = a.intake.rise_base[0] %}
+    <p class="small">Vor Einnahme <b>{{ '%.0f'|format(day_row.pre) }}</b>
+    {% for w in a.intake.windows %}{% set v = day_row.post[loop.index0] %}{% if v %} · {{ w }} danach <b>{{ '%.0f'|format(v) }}</b> ({{ '%+.0f'|format(v - day_row.pre) }}){% endif %}{% endfor %}
+    {% if rb %}<span class="muted"> · üblich vorher {{ '%+.0f'|format(rb.mean) }}</span>{% endif %}</p>{% endif %}</div>
+  <div data-t="heart"><p>Ø pro Woche. Ruhepuls höher bzw. HRV niedriger = mehr Belastung.{% if a and a.hrv_kind == 'sdnn' %} HRV von Apple ist SDNN (über den Tag gemessen) – nicht mit RMSSD-Werten anderer Uhren vergleichbar.{% endif %}</p></div>
+  <div data-t="curve"><p>Ø Puls ab Einnahme vs. vorher.{% if a.med_curves|selectattr('pk')|list %} Fläche bzw. gestrichelt = typische Wirkkurve (Modell, kein Messwert), weitere Präparate zu ihrer üblichen Einnahmezeit.{% endif %}{% for m in (med_info.all if med_info else []) if m.level_note %} {{ m.level_note }}{% endfor %}</p><p id="g-pk-note" class="muted"></p></div>
+  <div data-t="rebound"><p>Typischer Tag ab der üblichen Einnahme.{% if a.med_curves|selectattr('pk')|list %} Flächen/Linien = Wirkkurven (Modell),{% endif %} Strichlinie = Wirkung lässt nach (Ø Tagebuch){% if a.has_rebound %}, rosa = Rebound danach{% endif %}. Heller Kasten: keine schwierigen Aufgaben. Graue Linie = Ø Puls seit Start, zum Vergleich mit Wirkung und Rebound.</p><p id="g-reb-note" class="muted"></p></div>
+  <div data-t="cycle"><p>Ø je Zyklustag seit {{ MN }}, 0–10. Hormone nur als Schema. Gestrichelt = an diesen Zyklustagen noch keine Einträge.</p><p class="muted" id="g-cyc-note"></p></div>
+  <div data-t="scycle"><p>Form je Sportart und Phase im Vergleich zu deinen ähnlichen Einheiten (12 Monate).<br><b>+ = besser</b>: mehr Leistung pro Puls, niedrigerer Puls bei gleicher Anstrengung, schnellere Erholung (Kraft: Gefühl im Tagebuch). 10 ≈ übliche Schwankung.</p>
+    <p class="muted">Zählt alle Einheiten vor und seit {{ MN }} zusammen. Rahmen = jetzige Phase.</p></div>
+  <div data-t="rcycle"><p>Anteil der Tage mit Rebound je Zyklusphase. Rahmen = Phase, in der du jetzt wahrscheinlich bist.</p></div>
+  <div data-t="rise"><p>Wie stark dein Puls nach der Einnahme steigt (ggü. den 2 h davor), ein Punkt pro Tag. Zeigt, wie dein Herz auf {{ MN }} reagiert: Wird die Linie flacher, gewöhnt sich der Körper. Steigt sie dauerhaft, mit der Ärztin besprechen.</p></div>
+  <div data-t="radar"><p>Karo-Ring = {{ 'üblich' if BL.startswith('vor ') else 'Ø' }} {{ BL }}. Außen = ungünstiger.</p></div>
+  <div data-t="sleepw"><p>Ø Schlaf pro Nacht und Woche. Strichlinie = Ø vorher.</p></div>
+  <div data-t="sleep"><p>Jede Nacht der letzten 4 Wochen. Strichlinie = Ø vorher.</p></div>
+  <div data-t="isleep"><p>Schlaf der Nacht nach der Einnahme, nach Uhrzeit gruppiert.</p><p id="g-isl-note" style="font-weight:500"></p></div>
+  <div data-t="sleepq"><p>Schlafprobleme laut Tagebuch (0–10) neben der Schlafdauer laut Uhr. Achse links umgedreht: bei beiden Linien oben = gut geschlafen.</p></div>
+  <div data-t="skin"><p>Ø Stress pro Tag. Streifen oben: Tage mit schlechterer Haut.</p></div>
+  <div data-t="stress"><p>Ø Stunden pro Tag je Stressstufe.</p></div>
+  <div data-t="sun"><p>Ein durchschnittlicher Tag in Stunden.</p></div>
+  <div data-t="srose"><p>Ø Minuten Stress je Uhrzeit (0 Uhr oben).</p></div>
+  <div data-t="cal"><p>Farbe = stärkste Nebenwirkung des Tages.</p>
+    <div class="legend"><span class="li"><span class="sw k-h1"></span>1–3</span> <span class="li"><span class="sw k-h2"></span>4–6</span>
+      <span class="li"><span class="sw k-h3"></span>7–10</span> <span class="li"><span class="sym">●</span>auffällig</span></div></div>
+  <div data-t="heat"><p>Jede Nebenwirkung der letzten 14 Tage (0–10).</p>
+    <div class="legend"><span class="li"><span class="sw k-h1"></span>1–3</span>
+      <span class="li"><span class="sw k-h2"></span>4–6</span> <span class="li"><span class="sw k-h3"></span>7–10</span></div></div>
+  <div data-t="sidefan"><p>Linie = Ø aller Nebenwirkungen, Fächer = Spanne.</p></div>
+  <div data-t="dfan"><p>Ø je Fragengruppe pro Tag (geglättet über 3 Tage), 0–10. Wirkung und Befinden: höher = besser. Nebenwirkungen: höher = stärker.</p></div>
+  <div data-t="pair"><p>Ø Puls beim Sport, {{ BL }} vs. {{ ML }}.</p></div>
+  <div data-t="work"><p>Stunden konzentriert drangeblieben, davon für {{ 'das Projekt' if a.project_name == 'Projekt' else a.project_name }}.</p><p class="muted" id="g-work-sum"></p></div>
+</template>
+
+<dialog class="gt-dlg" id="gt-dlg">
+  <div class="gt-in">
+    <div class="gt-top"><h2 id="gt-title"></h2><button type="button" class="gt-x" aria-label="Schließen">×</button></div>
+    <div class="cr"><div class="cr-main" id="gt-slot"></div><aside class="cr-leg" id="gt-leg"></aside><div class="cr-txt" id="gt-txt"></div></div>
+  </div>
+</dialog>
+<script src="{{ url_for('static', filename='graphs.js') }}"></script>
+<script>initGraphs({{ a|tojson }}, {{ profile|tojson }}, [{{ BL|tojson }}, {{ ML|tojson }}]);</script>
+{% endmacro %}

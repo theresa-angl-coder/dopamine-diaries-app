@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><h1>Einstellungen</h1></header>
+
+<section class="sec" data-theme="white">
+{% set watch_open = watch not in ('other', 'none') and not garmin_connected %}
+<details class="fold" id="garmin" {{ 'open' if watch_open }}>
+<summary><h2>Smartwatch</h2><span class="fold-n">{{ {'other': 'andere Uhr' ~ (' · intervals.icu verbunden' if intervals_name else ''), 'none': 'ohne Uhr'}.get(watch, 'Garmin' ~ (' · verbunden' if garmin_connected else ' · nicht verbunden')) }}</span></summary>
+<div class="med-card set-card">
+{% if watch == 'other' %}
+<p class="small muted" style="margin-top:0">Andere Uhr – Daten über intervals.icu oder per Datei-Import. Umstellen unter <a href="#allgemein">Allgemein</a>.</p>
+<div id="import">{% include '_import.html' %}</div>
+{% elif watch == 'none' %}
+<p class="small muted" style="margin-top:0">Ohne Uhr – nur Tagebuch. Umstellen unter <a href="#allgemein">Allgemein</a>
+  (Garmin oder andere Uhr mit Datei-Import).</p>
+{% else %}
+<h3 style="margin:0 0 10px">Garmin-Verbindung</h3>
+{% include '_garmin.html' %}
+{% endif %}
+</div>
+</details>
+</section>
+
+<section class="sec" data-theme="black">
+{% set med_groups = meds|groupby('name') %}
+<details class="fold" id="medikament" {{ 'open' if meds|length <= 3 }}>
+<summary><h2>Medikamente und Dosisänderungen</h2><span class="fold-n">{{ med_groups|length }} Präparat{{ 'e' if med_groups|length != 1 }}</span></summary>
+<div>
+  {% for name, rows in med_groups|sort(attribute='list.0.date') %}
+  {% set last = rows[-1] %}
+  <div class="med-card">
+    <div class="med-card-head"><b>{{ name }}</b>{% if last.substance %} <span class="muted">{{ last.substance }}</span>{% endif %}</div>
+    <table class="dose-list">
+      {% for m in rows %}
+      <tr><td>ab {{ m.date|de_date }}</td><td>{{ dose_label(m.dose, m.unit) }}</td><td class="muted">{{ m.notes or '' }}</td>
+        <td class="num"><form method="post" onsubmit="return confirm('Dosis ab {{ m.date|de_date }} löschen?')">
+          <input type="hidden" name="action" value="del_med"><input type="hidden" name="id" value="{{ m.id }}">
+          <button class="btn secondary" style="padding:3px 10px">löschen</button></form></td></tr>
+      {% endfor %}
+      <tr><td>abgesetzt</td>
+        <td colspan="3"><input type="date" name="end" form="end-{{ last.id }}" value="{{ last.end or '' }}" min="{{ last.date }}"
+          title="letzter Einnahmetag – leer lassen, solange du es nimmst" onchange="this.form.submit()"></td></tr>
+    </table>
+    <form method="post" id="end-{{ last.id }}"><input type="hidden" name="action" value="end_med"><input type="hidden" name="id" value="{{ last.id }}"></form>
+  </div>
+  {% else %}
+  <p class="muted">Noch kein Eintrag.</p>
+  {% endfor %}
+
+  <details class="sub-fold" id="med-neu" style="margin-top:28px" {{ 'open' if not meds }}>
+  <summary>Neue Dosis oder weiteres Medikament</summary>
+  <form method="post" id="med-form" style="padding-bottom:22px">
+    <input type="hidden" name="action" value="add_med">
+    <div class="settings-form" style="margin-top:0"><label>Ab Datum<input type="date" name="date" required></label></div>
+    {% include '_med_lines.html' %}
+    <div class="settings-form">
+      <button type="button" class="btn secondary" id="med-more">+ weiteres Medikament</button>
+      <label>Notiz<input type="text" name="notes" placeholder="optional"></label>
+      <button class="btn">Hinzufügen</button>
+    </div>
+  </form>
+  <p class="muted small" style="margin:0 0 18px">Ist ein Präparat schon eingetragen, gilt ab dem Datum die neue Dosis.
+    Bei einem neuen Wirkstoff kommen dessen typische Nebenwirkungen zu den Tagebuch-Fragen dazu.</p>
+  </details>
+</div>
+</details>
+</section>
+
+<section class="sec" data-theme="white">
+<details class="fold" id="fragen">
+<summary><h2>Tagebuch-Fragen</h2><span class="fold-n">{{ questions|selectattr('active')|list|length }} Fragen</span></summary>
+<div>
+  <p class="muted small" style="margin-top:0">Daraus entstehen die Fragen im Tagebuch. Gelöschte Fragen verschwinden aus Tagebuch und Graphen; bisherige Einträge bleiben gespeichert und kommen mit „zurückholen“ wieder.</p>
+  {% for kind, kind_label in kinds.items() %}
+  {% set qs = questions|selectattr('kind', 'equalto', kind)|selectattr('active')|list %}
+  <details class="sub-fold" id="fragen-{{ kind }}">
+  <summary>{{ kind_label }} <span class="fold-n">{{ qs|length }}</span></summary>
+  <div class="table-wrap">
+  <table class="med-table phase-table">
+    {% for q in qs %}
+    <tr>
+      <td><input type="text" name="label" value="{{ q.label }}" form="q-{{ q.key }}" required maxlength="80" style="width:100%; min-width:340px"></td>
+      <td class="small muted">{{ '0–10' if q.scale == 'scale10' else 'nein / leicht / deutlich' }}</td>
+      <td class="ph-btns">
+        <form method="post" id="q-{{ q.key }}"><input type="hidden" name="action" value="rename_question"><input type="hidden" name="key" value="{{ q.key }}">
+          <button class="btn secondary" style="padding:3px 10px">speichern</button></form>
+        <form method="post"><input type="hidden" name="action" value="move_question"><input type="hidden" name="key" value="{{ q.key }}">
+          <button class="btn secondary" name="dir" value="up" style="padding:3px 8px" title="nach oben" {{ 'disabled' if loop.first }}>↑</button>
+          <button class="btn secondary" name="dir" value="down" style="padding:3px 8px" title="nach unten" {{ 'disabled' if loop.last }}>↓</button></form>
+        <form method="post"><input type="hidden" name="action" value="del_question"><input type="hidden" name="key" value="{{ q.key }}">
+          <button class="btn secondary" style="padding:3px 10px">löschen</button></form>
+      </td></tr>
+    {% else %}
+    <tr><td class="muted">Keine Fragen.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  </details>
+  {% endfor %}
+
+  <form method="post" class="settings-form" style="margin-top:32px">
+    <input type="hidden" name="action" value="add_question">
+    <label>Eigene Frage<input type="text" name="label" placeholder="z. B. Zähneknirschen" required maxlength="80"></label>
+    <label>Gruppe
+      <select name="kind">{% for kind, kind_label in kinds.items() %}<option value="{{ kind }}" {{ 'selected' if kind == 'side' }}>{{ kind_label }}</option>{% endfor %}</select></label>
+    <button class="btn">Hinzufügen</button>
+  </form>
+  <p class="muted small">Eigene Fragen werden auf einer Skala von 0 bis 10 beantwortet.</p>
+
+  {% set gone = questions|rejectattr('active')|list %}
+  {% if gone %}
+  <h3 style="margin:28px 0 8px">Gelöscht</h3>
+  <div style="display:flex; gap:8px; flex-wrap:wrap">
+    {% for q in gone %}<form method="post"><input type="hidden" name="action" value="restore_question"><input type="hidden" name="key" value="{{ q.key }}">
+      <button class="btn secondary small" title="zurückholen">{{ q.label }} ↺</button></form>{% endfor %}
+  </div>
+  {% endif %}
+  <form method="post" style="margin-top:24px">
+    <input type="hidden" name="action" value="suggest_questions">
+    <button class="btn secondary">Voreinstellung{% if med_info %} für {{ med_info.class_label }}{% endif %} wiederherstellen</button>
+  </form>
+</div>
+</details>
+</section>
+
+{% if sport_types %}
+<section class="sec" data-theme="pink">
+<details class="fold" id="sport" {{ 'open' if sport_types|length <= 5 }}>
+<summary><h2>Sportarten zuordnen</h2><span class="fold-n">{{ sport_types|length }} Aktivitäten</span></summary>
+<div class="med-card set-card">
+<p class="muted small" style="margin-top:0">Garmins „Cardio“ ist oft Kraft- oder Zirkeltraining.</p>
+<form method="post">
+  <input type="hidden" name="action" value="sport">
+  <div class="table-wrap">
+  <table>
+    <tr><th>Garmin-Aktivität</th><th>Beispiel</th><th class="num">Anzahl</th><th>Kategorie</th></tr>
+    {% for t in sport_types %}
+    <tr><td><code>{{ t.type }}</code></td><td class="muted">{{ t.example }}</td><td class="num">{{ t.n }}</td>
+      <td><select name="cat_{{ t.type }}">{% for c in sport_categories %}
+        <option value="{{ c }}" {{ 'selected' if c == t.cat }}>{{ sport_labels[c] }}</option>{% endfor %}</select></td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  <p style="margin-bottom:0"><button class="btn">Zuordnung speichern</button></p>
+</form>
+</div>
+</details>
+</section>
+{% endif %}
+
+{% if track_cycle %}
+<section class="sec" data-theme="cyan">
+<details class="fold" id="periode" {{ 'open' if periods|length <= 4 }}>
+<summary><h2>Periode</h2><span class="fold-n">{{ periods|length }} eingetragen</span></summary>
+<div>
+  <p class="muted small" style="margin-top:0">Für die Zyklus-Graphen. Das Häkchen „Periode“ im Tagebuch zählt automatisch mit. „geschätzt“ = nicht notiert, aus den Uhrdaten berechnet – mit Speichern bestätigen oder korrigieren.</p>
+  <div class="table-wrap">
+  <table class="med-table phase-table">
+    <tr><th>Erster Tag</th><th>Letzter Tag</th><th></th></tr>
+    {% for p in periods %}
+    <tr>
+      <td><input type="date" name="start" value="{{ p.start }}" form="pe-{{ p.id }}" required></td>
+      <td><input type="date" name="end" value="{{ p.end or '' }}" form="pe-{{ p.id }}"></td>
+      <td class="ph-btns">
+        <form method="post" id="pe-{{ p.id }}"><input type="hidden" name="action" value="edit_period"><input type="hidden" name="id" value="{{ p.id }}">
+          <button class="btn secondary" style="padding:3px 10px">speichern</button></form>
+        <form method="post" onsubmit="return confirm('Eintrag löschen?')"><input type="hidden" name="action" value="del_period"><input type="hidden" name="id" value="{{ p.id }}">
+          <button class="btn secondary" style="padding:3px 10px">löschen</button></form>
+        {% if p.estimated %}<span class="small muted">geschätzt</span>{% endif %}
+      </td></tr>
+    {% else %}
+    <tr><td colspan="3" class="muted">Noch keine Periode eingetragen.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  <form method="post" class="settings-form">
+    <input type="hidden" name="action" value="add_period">
+    <label>Erster Tag<input type="date" name="start" required></label>
+    <label>Letzter Tag<input type="date" name="end"></label>
+    <button class="btn">Hinzufügen</button>
+  </form>
+</div>
+</details>
+</section>
+{% endif %}
+
+<section class="sec" data-theme="white">
+<details class="fold" id="phasen">
+<summary><h2>Phasen und Vergleich</h2><span class="fold-n">{{ phases|length }} Phase{{ 'n' if phases|length != 1 }}</span></summary>
+<div>
+  <p class="muted small" style="margin-top:0">Phasen sind Zeiträume, die du vergleichen willst (z. B. „Vorher“, „Urlaub“, „Pause“). Jede Dosis ist automatisch eine Phase.</p>
+  <div class="table-wrap">
+  <table class="med-table phase-table">
+    <tr><th>Name</th><th>Von</th><th>Bis</th><th></th></tr>
+    {% for p in phases %}
+    <tr>
+      <td><input type="text" name="name" value="{{ p.name }}" form="ph-{{ p.id }}" required></td>
+      {% if p.kind == 'med' %}
+      <td>{{ p.start|de_date }}</td><td>{{ p.end|de_date if p.end else 'heute' }}</td>
+      {% else %}
+      <td><input type="date" name="start" value="{{ p.start }}" form="ph-{{ p.id }}" required></td>
+      <td><input type="date" name="end" value="{{ p.end or '' }}" form="ph-{{ p.id }}" title="leer = bis heute"></td>
+      {% endif %}
+      <td class="ph-btns">
+        <form method="post" id="ph-{{ p.id }}"><input type="hidden" name="action" value="edit_phase"><input type="hidden" name="id" value="{{ p.id }}">
+          {% if p.kind == 'med' %}<input type="hidden" name="start" value="{{ p.start }}">{% endif %}
+          <button class="btn secondary" style="padding:3px 10px">speichern</button></form>
+        {% if p.kind == 'med' %}<span class="small muted">aus Dosis</span>{% else %}
+        <form method="post" onsubmit="return confirm('Phase löschen?')"><input type="hidden" name="action" value="del_phase"><input type="hidden" name="id" value="{{ p.id }}">
+          <button class="btn secondary" style="padding:3px 10px">löschen</button></form>{% endif %}
+      </td></tr>
+    {% else %}
+    <tr><td colspan="4" class="muted">Noch keine Phase. Sobald oben ein Medikament eingetragen ist, entsteht „Vorher“ automatisch.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  <form method="post" class="settings-form">
+    <input type="hidden" name="action" value="add_phase">
+    <label>Name<input type="text" name="name" placeholder="z. B. Urlaub" required></label>
+    <label>Von<input type="date" name="start" required></label>
+    <label>Bis (leer = heute)<input type="date" name="end"></label>
+    <button class="btn">Phase hinzufügen</button>
+  </form>
+
+  <h3 style="margin-top:48px">Was wird verglichen?</h3>
+  <form method="post" class="settings-form" style="margin-top:12px">
+    <input type="hidden" name="action" value="compare">
+    <label>Vergleichsphase (Karo)
+      <select name="cmp_base">{% for p in phases %}
+        <option value="{{ p.id }}" {{ 'selected' if cmp and cmp.base_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</select></label>
+    <label>gegen
+      <select name="cmp_med">
+        <option value="{{ ALL_MED }}" {{ 'selected' if not cmp or cmp.med_id == ALL_MED }}>seit Start (alle Dosen)</option>{% for p in phases %}
+        <option value="{{ p.id }}" {{ 'selected' if cmp and cmp.med_id == p.id|string }}>{{ p.name }}</option>{% endfor %}</select></label>
+    <button class="btn">Vergleichen</button>
+  </form>
+  {% if cmp %}<p class="small" style="margin-bottom:0">Jetzt: <b>{{ cmp.base_label }}</b> ({{ cmp.base_from.isoformat()|de_date }} – {{ cmp.base_to.isoformat()|de_date }})
+    gegen <b>{{ cmp.med_label }}</b> ({{ cmp.med_from.isoformat()|de_date }} – {{ cmp.med_to.isoformat()|de_date if cmp.med_to else 'heute' }}). Krankheitstage zählen nicht.</p>{% endif %}
+
+  <p class="muted small" style="margin-bottom:0">Der Sport-Zeitraum unten gilt nur beim Vergleich mit „Vorher“, sonst die Tage der Vergleichsphase.</p>
+</div>
+</details>
+</section>
+
+<section class="sec" data-theme="pink">
+<h2 id="passwort">Passwort und Sicherung</h2>
+<div>
+  <p style="margin-top:0">{% if encrypted %}✓ Passwort gesetzt, die Daten sind verschlüsselt.{% else %}Kein Passwort gesetzt – die Daten liegen unverschlüsselt im Benutzerordner.{% endif %}</p>
+  <p style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:0">
+    <a class="btn" href="{{ url_for('setup.security') }}">Passwort und Code …</a>
+    <a class="btn secondary" href="{{ url_for('setup.backup') }}" download>Sicherung herunterladen</a>
+    <a class="btn secondary" href="{{ url_for('setup.restore') }}">Sicherung einspielen …</a>
+    {% if has_old %}<a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a>{% endif %}</p>
+</div>
+</section>
+
+{% if not on_phone %}
+<section class="sec" data-theme="white">
+<h2 id="handy">Zugriff vom Handy</h2>
+<div>
+  <p style="margin-top:0">{% if phone_on %}✓ Eingeschaltet – das Tagebuch lässt sich über Tailscale auch vom Handy aus ausfüllen.{% else %}Aus. Mit Tailscale kannst du das Tagebuch auch vom Handy aus ausfüllen.{% endif %}</p>
+  <p style="margin-bottom:0"><a class="btn secondary" href="{{ url_for('phone_settings') }}">Zugriff vom Handy …</a></p>
+</div>
+</section>
+{% endif %}
+
+<section class="sec" data-theme="black">
+<details class="fold" id="allgemein">
+<summary><h2>Allgemein</h2></summary>
+<div>
+  <form method="post" class="settings-form" style="margin-top:0">
+    <input type="hidden" name="action" value="general">
+    <label>Name des Projekts (Tagebuch: „davon für …“)<input type="text" name="project_name" value="{{ project_name }}" placeholder="Projekt" maxlength="40"></label>
+    <label>Sport: Zeitraum vor Start
+      <select name="sport_baseline_days">{% for d, t in [(90,'3 Monate'),(180,'6 Monate'),(365,'1 Jahr'),(730,'2 Jahre')] %}
+        <option value="{{ d }}" {{ 'selected' if sport_baseline_days|int == d }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Name im Arztbericht (optional)<input type="text" name="patient_name" value="{{ patient_name }}"></label>
+    <label>Smartwatch
+      <select name="watch">{% for v, t in [('garmin', 'Garmin'), ('other', 'andere Uhr (intervals.icu oder Datei-Import)'), ('none', 'ohne Uhr')] %}
+        <option value="{{ v }}" {{ 'selected' if watch == v }}>{{ t }}</option>{% endfor %}</select></label>
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" name="track_cycle" value="1" style="min-width:0; width:auto" {{ 'checked' if track_cycle }}> Periode mittracken (Zyklus-Graphen)</label>
+    <button class="btn">Speichern</button>
+  </form>
+</div>
+</details>
+</section>
+<script>
+// Nach dem Speichern springt die Seite zu #medikament usw. – diesen Bereich aufklappen
+(function () {
+  function openHash() {
+    const t = location.hash && document.getElementById(location.hash.slice(1));
+    for (let d = t; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
+    if (t) t.scrollIntoView();
+  }
+  openHash(); window.addEventListener('hashchange', openHash);
+})();
+</script>
+{% endblock %}

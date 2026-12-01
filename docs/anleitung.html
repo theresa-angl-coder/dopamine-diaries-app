@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Dopamine Diaries – Anleitung</title>
+<!-- Quelle für „Anleitung.pdf“: im Stil der App (Variante Demographics). PDF: Chrome --headless --no-pdf-header-footer --print-to-pdf=Anleitung.pdf docs/anleitung.html -->
+<link rel="stylesheet" href="../static/fonts/fonts.css">
+<style>
+  :root { --violet:#6264c4; --pink:#ec66a6; --cyan:#5ec7df; --yellow:#ebe47c; --ink:#181818; --white:#f7f7f5;
+          --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace; --sans:"Inter Tight", "Helvetica Neue", Arial, sans-serif; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; color: var(--ink);
+               font: 400 11.5px/1.6 var(--mono); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html { background: var(--ink); }
+  b { font-weight: 500; }
+  body { height: 296mm; display: flex; flex-direction: column; }
+  section { padding: 7mm 18mm 6mm; }
+  section:last-child { flex: 1; }
+  .violet { background: var(--violet); } .pink { background: var(--pink); }
+  .cyan { background: var(--cyan); } .yellow { background: var(--yellow); }
+  .black { background: var(--ink); color: var(--white); }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; }
+  .logo { width: 24mm; height: 24mm; border-radius: 50%; }
+  h1 { font: 300 46px/1 var(--sans); letter-spacing: -.035em; margin: 0 0 12px; }
+  h2 { font: 300 28px/1.1 var(--sans); letter-spacing: -.03em; margin: 0 0 12px;
+       display: flex; gap: 14px; align-items: baseline; }
+  h2 .n { font: 400 11.5px var(--mono); letter-spacing: 0; }
+  p { margin: 0 0 8px; max-width: 150mm; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; }
+  .item { border-top: 1px solid var(--ink); padding: 8px 0 10px; }
+  .item h3 { font: 500 11.5px/1.4 var(--mono); margin: 0 0 4px; }
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol li { counter-increment: s; border-top: 1px solid var(--ink); padding: 5px 0 5px 28px; position: relative; }
+  ol li::before { content: counter(s); position: absolute; left: 0; font-weight: 500; }
+  code { white-space: nowrap; font: inherit; background: rgba(247,247,245,.55); padding: 0 4px; }
+  .small { font-size: 10px; opacity: .8; }
+</style>
+</head>
+<body>
+
+<section class="violet">
+  <div class="head">
+    <h1>Dopamine<br>Diaries</h1>
+    <img class="logo" src="../static/icon-512.png" alt="">
+  </div>
+  <p>Tagebuch zur ADHS-Medikation. Täglich kurz eintragen – dazu Puls, Schlaf und Sport von der Uhr.
+     Daraus: Graphen und ein Bericht für die Ärztin.</p>
+  <p><b>↗ Deine Daten bleiben auf deinem Rechner.</b></p>
+</section>
+
+<section class="pink">
+  <h2><span class="n">01</span>Installieren</h2>
+  <div class="grid">
+    <div class="item">
+      <h3>Mac</h3>
+      <p>Apfel-Menü → Über diesen Mac<br>
+         „Apple M…“ →<br><code>Dopamine Diaries Mac (Apple-Chip).dmg</code><br>
+         „Intel“ →<br><code>Dopamine Diaries Mac (Intel).dmg</code></p>
+      <p>In <b>Programme</b> ziehen. Erster Start:<br><b>Rechtsklick → Öffnen → Öffnen</b></p>
+      <p class="small">Klappt nicht? Systemeinstellungen → Datenschutz &amp; Sicherheit → Dennoch öffnen</p>
+    </div>
+    <div class="item">
+      <h3>Windows</h3>
+      <p><code>Dopamine-Diaries-Windows-Setup-….exe</code> starten.</p>
+      <p>Warnung „Windows geschützt“:<br><b>Weitere Informationen → Trotzdem ausführen</b></p>
+    </div>
+  </div>
+</section>
+
+<section class="cyan">
+  <h2><span class="n">02</span>Einrichten</h2>
+  <ol>
+    <li><b>Passwort</b> – freiwillig. Wiederherstellungs-Code aufschreiben!</li>
+    <li><b>Medikament</b> – Dosis, seit wann</li>
+    <li><b>Wirkungen</b> – streichen, ergänzen</li>
+    <li><b>Uhr</b> – Garmin, Datei-Import oder keine</li>
+    <li><b>Optional</b> – Zyklus, Arbeitsthema</li>
+  </ol>
+  <p class="small" style="margin-top:10px">Alles später unter Einstellungen änderbar.</p>
+</section>
+
+<section class="yellow">
+  <h2><span class="n">03</span>Deine Daten</h2>
+  <div class="grid">
+    <div class="item"><h3>Mac</h3><p><code>~/Library/Application Support/</code><br><code>Dopamine Diaries</code></p></div>
+    <div class="item"><h3>Windows</h3><p><code>%APPDATA%\Dopamine Diaries</code></p></div>
+  </div>
+  <p>Sicherung: <b>Einstellungen → Passwort und Sicherung</b></p>
+</section>
+
+<section class="black">
+  <p>Wenn du Feedback oder Fragen hast, melde dich gerne:</p>
+  <p><a href="mailto:theresa-angl@outlook.de" style="color:inherit;text-decoration:none"><b>theresa-angl@outlook.de</b></a></p>
+</section>
+
+</body>
+</html>

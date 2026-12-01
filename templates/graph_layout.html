@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <h1>Graphen anpassen</h1>
+  <p class="small" style="margin:0">Was direkt auf der <b>Übersicht</b> steht, was unter <b>„Weitere Graphen“</b> und was
+    <b>ausgeblendet</b> ist. Reihenfolge per Ziehen (oder ↑ ↓). Ausgegraute Graphen haben gerade keine passenden Daten
+    und erscheinen, sobald welche da sind.{% if not custom %} Gerade gilt die Voreinstellung.{% endif %}</p>
+</header>
+
+<form method="post" id="gl-form">
+  <input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+  {% for key, label in sections.items() %}
+  <section class="gl-sec" data-sec="{{ key }}">
+    <h2>{{ label[:1]|upper ~ label[1:] }}</h2>
+    <ol class="gl-list" data-sec="{{ key }}">
+      {% for g in graphs if g.section == key %}
+      <li class="gl-item{{ ' off' if g.reason }}" draggable="true" data-theme="{{ g.theme }}">
+        <span class="gl-grip" aria-hidden="true">≡</span>
+        <span class="gl-name">{{ g.title }}{% if g.reason %}<small>{{ g.reason }}</small>{% endif %}</span>
+        <input type="hidden" name="id" value="{{ g.id }}">
+        <select name="section" aria-label="Bereich für {{ g.title }}">
+          {% for k, l in sections.items() %}<option value="{{ k }}"{{ ' selected' if k == key }}>{{ l }}</option>{% endfor %}
+        </select>
+        <button type="button" class="gl-mv" data-d="-1" aria-label="nach oben">↑</button>
+        <button type="button" class="gl-mv" data-d="1" aria-label="nach unten">↓</button>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
+  <p class="gl-actions">
+    <button class="btn">Speichern</button>
+    <button class="btn secondary" name="action" value="reset" formnovalidate
+      onclick="return confirm('Auf die Voreinstellung zurücksetzen?')">Zurücksetzen</button>
+    <a href="{{ url_for('dashboard') }}">{{ 'Später' if setup else 'Abbrechen' }}</a>
+  </p>
+</form>
+
+<script>
+(function () {
+  const lists = [...document.querySelectorAll('.gl-list')];
+  const listOf = sec => lists.find(l => l.dataset.sec === sec);
+  const sync = li => { li.querySelector('select').value = li.parentElement.dataset.sec; };
+  // Bereich per Auswahl: Eintrag ans Ende der neuen Liste
+  document.querySelectorAll('.gl-item select').forEach(s => s.addEventListener('change', () => {
+    const li = s.closest('li'); listOf(s.value).appendChild(li); li.querySelector('select').focus();
+  }));
+  // ↑ ↓: innerhalb der Liste, am Rand in die Nachbarliste
+  document.querySelectorAll('.gl-mv').forEach(b => b.addEventListener('click', () => {
+    const li = b.closest('li'), d = +b.dataset.d, L = li.parentElement, i = lists.indexOf(L);
+    const sib = d < 0 ? li.previousElementSibling : li.nextElementSibling;
+    if (sib) L.insertBefore(li, d < 0 ? sib : sib.nextElementSibling);
+    else if (lists[i + d]) { const N = lists[i + d]; d < 0 ? N.appendChild(li) : N.insertBefore(li, N.firstElementChild); }
+    sync(li); b.focus();
+  }));
+  // Ziehen (auch in leere Listen)
+  let drag = null;
+  document.querySelectorAll('.gl-item').forEach(li => {
+    li.addEventListener('dragstart', e => { drag = li; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+    li.addEventListener('dragend', () => { li.classList.remove('drag'); if (drag) sync(drag); drag = null; });
+  });
+  lists.forEach(L => L.addEventListener('dragover', e => {
+    if (!drag) return;
+    e.preventDefault();
+    const after = [...L.querySelectorAll('.gl-item:not(.drag)')].find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    after ? L.insertBefore(drag, after) : L.appendChild(drag);
+  }));
+})();
+</script>
+{% endblock %}

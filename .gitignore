@@ -1,0 +1,18 @@
+# Persönliche Daten und Zugangsdaten – nie versionieren
+data/
+*.db
+secret_key
+garmin_tokens/
+# Technik
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Build (tools/build_mac.sh)
+build/
+.venv-build/
+.venv-build-intel/
+*.dmg
+# Interne Notizen und Werkzeug-Einstellungen – nur lokal
+intern/
+.claude/

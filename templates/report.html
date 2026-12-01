@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Verlaufsbericht ADHS-Medikation{% endblock %}
+{% import "_graphs.html" as G with context %}
+{% block content %}
+{% if pdf %}<script>document.documentElement.classList.add('printing', 'pdf');</script>{% endif %}
+<div class="no-print rep-bar">
+  {% if pdf_ok %}<a class="btn" id="pdf-btn" href="{{ url_for('report_pdf') }}{{ '?' ~ request.query_string.decode() if request.query_string }}"
+    download="Arztbericht-{{ today }}.pdf">Als PDF speichern</a>
+  {% else %}<button class="btn" onclick="(window.printReport || window.print)()">Als PDF speichern</button>{% endif %}
+  {% if full %}<button type="button" class="btn secondary" onclick="document.getElementById('rep-pick').showModal()">Graphen auswählen</button>
+    <a class="small" href="{{ url_for('report') }}">kurzer Bericht</a>
+  {% else %}<button type="button" class="btn secondary" onclick="document.getElementById('rep-pick').showModal()">Ausführlicher Bericht …</button>{% endif %}
+  <span class="small muted" id="pdf-wait" hidden>PDF wird erstellt …</span>
+</div>
+
+<dialog class="gt-dlg rep-pick" id="rep-pick" data-theme="white">
+  <form class="gt-in" method="get" action="{{ url_for('report') }}">
+    <div class="gt-top"><h2>Ausführlicher Bericht</h2><button type="button" class="gt-x" aria-label="Schließen" onclick="this.closest('dialog').close()">×</button></div>
+    <p class="small" style="margin-top:0">Welche Graphen sollen zusätzlich in den Bericht? Die Auswahl wird gemerkt.</p>
+    <input type="hidden" name="ausfuehrlich" value="1"><input type="hidden" name="auswahl" value="1">
+    <div class="q-pick cols2">
+      {% for g in choosable %}<label><input type="checkbox" name="g" value="{{ g.id }}"{{ ' checked' if g.id in chosen }}> {{ g.title }}</label>{% endfor %}
+    </div>
+    <p class="gl-actions" style="margin:24px 0 0">
+      <button class="btn">Bericht erstellen</button>
+      <button type="button" class="btn secondary" onclick="this.form.querySelectorAll('[name=g]').forEach(c => c.checked = false)">keine</button>
+      <button type="button" class="btn secondary" onclick="this.form.querySelectorAll('[name=g]').forEach(c => c.checked = true)">alle</button>
+    </p>
+  </form>
+</dialog>
+
+<section class="sec report" data-theme="white">
+  <h1>Verlaufsbericht ADHS-Medikation</h1>
+  <p class="muted" style="margin-top:0">{% if patient_name %}{{ patient_name }} · {% endif %}erstellt am {{ created }} ·
+    {{ 'Uhrdaten + ' if has_watch }}Tagebuch (0–10)</p>
+
+  {% if not a.start %}
+  <div class="banner warn" style="margin-top:16px">Kein Medikamentenstart hinterlegt.</div>
+  {% else %}
+  {% set I = a.intake %}
+  <p>{% for m in a.meds %}<b>{{ m.label }}</b> ab {{ m.date|de_date }}{{ ' · ' if not loop.last }}{% endfor %}
+    {% if I.median is not none %} · Einnahme meist {{ '%02d:%02d'|format((I.median // 60)|int, (I.median % 60)|int) }} Uhr{% endif %}<br>
+    <span class="small muted">{% if has_watch %}<span class="sw karo rep-karo"></span>
+      {% if a.cmp and not a.cmp.base_is_default %}Vergleich: Karo = {{ a.cmp.base_label }} ({{ a.cmp.base_from|de_date }} – {{ a.cmp.base_to|de_date }}) gegen {{ a.cmp.med_label }} ({{ a.start|de_date }} – {{ a.cmp.med_end|de_date }}) ·
+      {{ a.n_days }} Tage Uhrdaten, {{ a.n_diary }} Tagebucheinträge in dieser Phase{% else %}Karo = Ø der {{ a.baseline_days }} Tage vor Start ·
+      {{ a.n_days }} Tage Uhrdaten, {{ a.n_diary }} Tagebucheinträge seit Start{% endif %}{% else %}{{ a.n_diary }} Tagebucheinträge seit Start{% endif %}{% if a.n_sick %} · {{ a.n_sick }} Krankheitstag(e) ausgenommen{% endif %}</span></p>
+
+  {% set flags = a.flags if full else a.flags[:5] %}
+  {% if flags %}
+  <h2>Auffälligkeiten</h2>
+  {% for f in flags %}<div class="flag flag-{{ f.level }}"><span class="dot"></span><b>{{ f.title }}</b> <span class="muted">{{ f.detail }}</span></div>{% endfor %}
+  {% if a.flags|length > flags|length %}<p class="small muted">+ {{ a.flags|length - flags|length }} weitere im ausführlichen Bericht</p>{% endif %}
+  {% endif %}
+
+  {% if has_watch %}
+  <h2>Uhrwerte</h2>
+  <div class="cr avoid-break"><div class="cr-main"><h3>Ruhepuls und {{ 'HRV-SDNN (Apple)' if a.hrv_kind == 'sdnn' else 'HRV' }} pro Woche</h3><div class="chart-box"><canvas id="r_heart"></canvas></div></div><aside class="cr-leg"></aside></div>
+  <p class="small muted">Karo = Ø vorher. ● = auffällig ungünstig gegenüber der üblichen Schwankung vorher.</p>
+  <div class="grid rep-2 avoid-break">
+    <div class="cr"><div class="cr-main"><h3>Puls: Ø Tagesverlauf ab Einnahme</h3><div class="chart-box"><canvas id="r_curve"></canvas></div></div><aside class="cr-leg"></aside></div>
+    <div class="cr"><div class="cr-main"><h3>Schlafphasen pro Woche (h)</h3><div class="chart-box"><canvas id="r_sleep_w"></canvas></div></div><aside class="cr-leg"></aside></div>
+  </div>
+  <p class="small muted">Puls ohne Sport und Schlaf.{% if a.med_curves|selectattr('pk')|list %} Rechte Achse = typische Wirkkurve (Modell, kein Messwert).{% endif %}</p>
+  {% if std.rise %}<div class="rep-graphs" style="margin-top:20px">{{ G.tile(std.rise) }}</div>{% endif %}
+  {% endif %}
+
+  {% if std.dfan or std.sidefan %}
+  <div class="rep-keep">
+  <h2>Tagebuch</h2>
+  <div class="rep-graphs">{% if std.dfan %}{{ G.tile(std.dfan) }}{% endif %}{% if std.sidefan %}{{ G.tile(std.sidefan) }}{% endif %}</div>
+  </div>
+  {% endif %}
+
+  {% if full %}
+  {% if picked %}
+  <div class="page-break"></div>
+  <h2>Ausführlich</h2>
+  <div class="rep-graphs">
+    {% for g in picked %}{{ G.tile(g) }}{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if a.flagged %}
+  <h2>Auffällige Tage</h2>
+  <ul class="rep-days">
+    {% for f in a.flagged %}{% set r = f.reasons|reject('search', 'Wirkung|ADHS')|list %}{% if r %}
+    <li class="avoid-break"><b>{{ f.date|de_date }}</b> {{ r|join('; ') }}{% if f.notes %} <span class="muted">– {{ f.notes }}</span>{% endif %}</li>
+    {% endif %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% endif %}
+
+  <p class="small muted" style="margin-top:28px">Selbst erfasste Daten (Tagebuch{{ ' und Uhr' if has_watch }}), keine medizinische Beratung und keine Diagnose.
+    {% if has_watch %}Optische Pulsmessung am Handgelenk: zeigt Trends, ersetzt kein EKG.{% endif %}
+    Erstellt mit Dopamine Diaries.</p>
+  {% endif %}
+</section>
+
+{% if a.start %}
+<script>
+const A = {{ a|tojson }}, S = A.series, I = A.intake;
+const $ = id => document.getElementById(id);
+const baseOf = k => { const r = A.table.find(t => t.key === k); return r && r.base ? r.base.mean : null; };
+const rowOf = k => A.table.find(t => t.key === k);
+const safe = f => { try { f(); } catch (e) { console.error(e); } };
+if ($('r_heart')) safe(() => heartWeeksChart($('r_heart'), rowOf('resting_hr'), rowOf('hrv_night')));
+if ($('r_curve')) safe(() => intakeCurveChart($('r_curve'), I.curve, { med: A.med_info, curves: A.med_curves, wearOffH: I.wear_off_median != null && I.median != null ? (I.wear_off_median - I.median) / 60 : null }));
+if ($('r_sleep_w')) safe(() => sleepWeeksChart($('r_sleep_w'), A.sleep_weeks, baseOf('sleep_h')));
+window.addEventListener('beforeprint', () => Object.values(Chart.instances).forEach(c => c.resize()));
+// Im App-Fenster (WKWebView) kommt kein beforeprint: Druckbreite vorher setzen, Graphen neu zeichnen, dann drucken.
+function printReport() {
+  document.documentElement.classList.add('printing');
+  Object.values(Chart.instances).forEach(c => c.resize());
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.print();
+    // Der Druckdialog des Macs zeichnet die Seiten erst beim Bestätigen: Druckbreite halten, bis die Maus
+    // wieder über der Seite ist (der Dialog ist dann zu).
+    const back = () => { document.documentElement.classList.remove('printing');
+      Object.values(Chart.instances).forEach(c => c.resize()); };
+    setTimeout(() => window.addEventListener('mousemove', back, { once: true }), 800);
+  }));
+}
+// Als PDF speichern: Hinweis, solange die Datei erstellt wird (dauert ein paar Sekunden)
+const pb = $('pdf-btn');
+if (pb) pb.addEventListener('click', () => { $('pdf-wait').hidden = false; setTimeout(() => { $('pdf-wait').hidden = true; }, 8000); });
+</script>
+{% if picked or std %}{{ G.texts() }}{% endif %}
+{% endif %}
+{# Für das PDF (unsichtbares Fenster): Seite fertig gezeichnet #}
+<script>window.addEventListener('load', () => setTimeout(() => { window.DD_READY = true; }, 150));</script>
+{% endblock %}

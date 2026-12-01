@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><h1>Zugriff vom Handy</h1>
+  <p class="small" style="margin:0"><a href="{{ url_for('settings') }}#handy">← Einstellungen</a></p></header>
+
+<section class="sec" data-theme="white">
+<div style="max-width:640px">
+  {% if msg %}<div class="banner good" style="margin-top:0">{{ msg }}</div>{% endif %}
+  {% if error %}<div class="banner warn" style="margin-top:0">{{ error }}</div>{% endif %}
+
+  <p style="margin-top:0">Mit <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> kannst du
+    das Tagebuch vom Handy aus ausfüllen. Die Einträge landen direkt in dieser App. Die App ist dabei nur für deine
+    eigenen Geräte im Tailscale-Netz erreichbar, nicht im Internet.</p>
+
+  <table class="med-table">
+    <tr><td>Handy-Zugang</td><td>{% if on %}<b>an</b>{% if allowed %}{{ ' · läuft' if running else ' · startet nicht' }}{% endif %}{% else %}aus{% endif %}</td></tr>
+    <tr><td>Tailscale</td><td>{% if not ts.installed %}nicht installiert{% elif not ts.running %}installiert, aber nicht verbunden{% else %}verbunden{% endif %}</td></tr>
+    {% if ts.host %}<tr><td>Adresse fürs Handy</td><td><code>https://{{ ts.host }}</code>{% if on and not ts.serving %} · <i>Weiterleitung fehlt</i>{% endif %}</td></tr>{% endif %}
+  </table>
+  {% if qr and on %}
+  <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:18px">
+    <div style="line-height:0">{{ qr|safe }}</div>
+    <p class="small" style="margin:0; max-width:300px">Mit der Kamera des Handys scannen – öffnet die Anmeldeseite.
+      Dafür muss die Tailscale-App auf dem Handy installiert und verbunden sein.</p>
+  </div>
+  {% endif %}
+
+  <h2>{{ 'Handy-Passwort ändern' if has_pw else '1. Handy-Passwort festlegen' }}</h2>
+  <p class="muted small" style="margin-top:0">Eigenes Passwort nur fürs Handy, mindestens {{ min_pw }} Zeichen. Das Handy bleibt danach 90 Tage angemeldet.</p>
+  <form method="post" class="settings-form"><input type="hidden" name="action" value="password">
+    <label>Passwort<input type="password" name="password" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <label>Wiederholen<input type="password" name="password2" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <button class="btn">Speichern</button></form>
+
+  <h2>{{ 'Ein- und ausschalten' if has_pw else '2. Einschalten' }}</h2>
+  <form method="post" style="display:flex; gap:10px; flex-wrap:wrap">
+    {% if on %}<button class="btn secondary" name="action" value="off">Ausschalten</button>
+      {% if ts.running and not ts.serving %}<button class="btn" name="action" value="serve">Tailscale-Weiterleitung einrichten</button>{% endif %}
+    {% else %}<button class="btn" name="action" value="on" {{ 'disabled' if not has_pw }}>Einschalten</button>{% endif %}
+  </form>
+  {% if not allowed %}<p class="muted small">Hinweis: Der Handy-Server läuft nur in der Desktop-App, nicht im Entwicklungsmodus.</p>{% endif %}
+
+  <h2>Am Handy</h2>
+  <ol class="small" style="padding-left:18px; line-height:1.6">
+    <li>Die <b>Tailscale-App</b> auf dem Handy installieren und dort mit demselben Konto anmelden wie am Rechner.</li>
+    <li>Den QR-Code oben mit der Kamera scannen oder die Adresse im Browser öffnen{% if not ts.host %} (erscheint hier, sobald Tailscale am Rechner verbunden ist){% endif %} und mit dem Handy-Passwort anmelden.</li>
+    <li>Wie eine App auf den Startbildschirm legen – iPhone: in Safari Teilen → „Zum Home-Bildschirm“;
+      Android: in Chrome Menü ⋮ → „Zum Startbildschirm hinzufügen“.</li>
+  </ol>
+  <p class="muted small">Das Handy erreicht die App nur, solange sie am Rechner läuft und der Rechner wach ist.
+    {% if mac %}Mit eingeschaltetem Handy-Zugang läuft die App nach dem Schließen des Fensters im Dock weiter: Klick aufs
+    Dock-Symbol öffnet das Fenster wieder, Beenden mit ⌘Q oder Rechtsklick aufs Dock-Symbol.{% endif %}</p>
+</div>
+</section>
+{% endblock %}

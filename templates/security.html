@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><h1>Passwort und Code</h1>
+  <p class="small" style="margin:0"><a href="{{ url_for('settings') }}#passwort">← Einstellungen</a></p></header>
+
+<section class="sec" data-theme="white">
+<div style="max-width:640px">
+  {% if msg %}<div class="banner good" style="margin-top:0">{{ msg }}</div>{% endif %}
+  {% if error %}<div class="banner warn" style="margin-top:0">{{ error }}</div>{% endif %}
+
+  {% if code %}
+  <div class="banner info" style="margin-top:0">
+    <p style="margin:0 0 6px"><b>Dein Wiederherstellungs-Code</b></p>
+    <p style="font-family:var(--mono, monospace); font-size:22px; letter-spacing:.08em; margin:0 0 8px">{{ code }}</p>
+    <p class="small" style="margin:0">Aufschreiben oder ausdrucken und sicher aufbewahren. Damit lässt sich ein neues Passwort setzen, falls du es vergisst.</p>
+  </div>
+  {% endif %}
+
+  {% if not encrypted %}
+  <h2 style="margin-top:0">Passwort festlegen</h2>
+  <p>Mit Passwort werden die Daten verschlüsselt. Du musst es nicht bei jedem Start eingeben: Es liegt im
+    Schlüsselbund des Rechners, die App öffnet sich ohne Eingabe, solange du am eigenen Benutzerkonto angemeldet bist.</p>
+  {% if not has_cipher %}<div class="banner warn">Verschlüsselung ist auf diesem Rechner nicht verfügbar (SQLCipher fehlt).</div>{% else %}
+  <form method="post" class="settings-form"><input type="hidden" name="action" value="set_pw">
+    <label>Passwort (mind. {{ min_pw }} Zeichen)<input type="password" name="password" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <label>Wiederholen<input type="password" name="password2" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" name="ask" value="1" style="min-width:0; width:auto"> bei jedem Start fragen</label>
+    <button class="btn">Festlegen</button></form>
+  {% endif %}
+
+  {% else %}
+  <h2 style="margin-top:0">Ansehen</h2>
+  {% if shown %}
+  <table class="med-table"><tr><td>Passwort</td><td><code>{{ shown.password or '– (nicht im Schlüsselbund gespeichert)' }}</code></td></tr>
+    <tr><td>Wiederherstellungs-Code</td><td><code>{{ shown.code or '– (nicht im Schlüsselbund gespeichert)' }}</code></td></tr></table>
+  {% if not shown.code %}<p class="muted small">Ohne gespeicherten Code: unten einen neuen erzeugen.</p>{% endif %}
+  {% else %}
+  <p class="muted small" style="margin-top:0">Vor dem Anzeigen bestätigst du mit {{ osauth_label if osauth_ok else 'deinem App-Passwort' }}, damit nicht jede Person am offenen Laptop sie sehen kann.</p>
+  <form method="post" class="settings-form" style="margin-top:12px"><input type="hidden" name="action" value="show">
+    {% if not osauth_ok %}<label>Aktuelles Passwort<input type="password" name="current" autocomplete="current-password" required></label>{% endif %}
+    <button class="btn">Anzeigen</button></form>
+  {% endif %}
+
+  <h2>Passwort ändern</h2>
+  <form method="post" class="settings-form" style="margin-top:12px"><input type="hidden" name="action" value="change_pw">
+    <label>Aktuelles Passwort<input type="password" name="current" autocomplete="current-password" required></label>
+    <label>Neues Passwort<input type="password" name="password" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <label>Wiederholen<input type="password" name="password2" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <button class="btn">Ändern</button></form>
+
+  <h2>Neuen Wiederherstellungs-Code erzeugen</h2>
+  <p class="muted small" style="margin-top:0">Der alte Code gilt danach nicht mehr.</p>
+  <form method="post" class="settings-form" style="margin-top:12px"><input type="hidden" name="action" value="new_code">
+    <label>Aktuelles Passwort<input type="password" name="current" autocomplete="current-password" required></label>
+    <button class="btn secondary">Neuen Code erzeugen</button></form>
+
+  <h2>Beim Start</h2>
+  <form method="post" class="settings-form" style="margin-top:12px"><input type="hidden" name="action" value="ask">
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" name="ask" value="1" style="min-width:0; width:auto" {{ 'checked' if ask }}> bei jedem Start nach dem Passwort fragen</label>
+    <label>Aktuelles Passwort (nur zum Ausschalten nötig)<input type="password" name="current" autocomplete="current-password"></label>
+    <button class="btn secondary">Speichern</button></form>
+  <p class="muted small">Eingeschaltet liegen Passwort und Code nicht im Schlüsselbund; „Anzeigen“ geht dann nicht.</p>
+
+  <h2>Passwort entfernen</h2>
+  <p class="muted small" style="margin-top:0">Die Daten liegen danach wieder unverschlüsselt im Benutzerordner.</p>
+  <form method="post" class="settings-form" style="margin-top:12px" onsubmit="return confirm('Passwort entfernen und Verschlüsselung aufheben?')">
+    <input type="hidden" name="action" value="remove">
+    <label>Aktuelles Passwort<input type="password" name="current" autocomplete="current-password" required></label>
+    <button class="btn secondary">Passwort entfernen</button></form>
+  {% endif %}
+
+  {% if not keyring_ok %}<p class="banner warn">Schlüsselbund nicht verfügbar – die App fragt bei jedem Start nach dem Passwort.</p>{% endif %}
+  <p class="muted small" style="margin-top:40px">Passwort <b>und</b> Code verloren und kein Schlüsselbund mehr (z. B. neuer Rechner ohne Sicherung):
+    Dann lassen sich die Daten nicht mehr öffnen – auch nicht von uns.</p>
+</div>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+Flask==3.1.3
+# Garmin: ab 0.3 ohne garth (dessen Anmeldung lehnt Garmin mit 429 ab); 0.3 braucht Python >= 3.12.
+# Das alte 0.2.8 bleibt nur, damit die App unter älterem Python startet – die Garmin-Anmeldung geht dort nicht.
+garminconnect==0.3.20; python_version >= "3.12"
+garminconnect==0.2.8; python_version < "3.12"
+sqlcipher3-wheels==0.5.7
+keyring==25.7.0
+# Bestätigung mit Touch ID / Windows Hello vor dem Anzeigen von Passwort und Code (sonst: App-Passwort)
+pyobjc-framework-LocalAuthentication; sys_platform == "darwin" and python_version >= "3.10"
+winrt-Windows.Security.Credentials.UI; sys_platform == "win32"
+winrt-runtime; sys_platform == "win32"
+# Eigenes Fenster (desktop.py); auf dem Mac nur mit Python >= 3.10 (pyobjc)
+pywebview==6.2.1; sys_platform != "darwin" or python_version >= "3.10"
+# QR-Code mit der Adresse fürs Handy (Einstellungen → Zugriff vom Handy)
+segno==1.6.6

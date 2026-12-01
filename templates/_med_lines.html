@@ -1,0 +1,49 @@
+{# Eine oder mehrere Medikamenten-Zeilen (Auswahl oder „Anderes“ + Dosis) – Einstellungen und Einrichtung.
+   Braucht presets, units, meds; Knopf mit id="med-more" fügt eine Zeile hinzu. #}
+    <div id="med-lines"></div>
+      <template id="med-line">
+    <div class="med-line">
+      <div class="med-line-head"><b class="med-line-no">Medikament</b>
+        <button type="button" class="btn secondary med-del" title="dieses Medikament aus dem Formular nehmen">entfernen</button></div>
+      <div class="settings-form">
+      <label>Präparat
+        <select name="preset" class="med-preset">
+          {% for p in presets %}<option value="{{ p[0] }}">{{ p[1] }}</option>{% endfor %}
+          <option value="">Anderes …</option>
+        </select></label>
+      <label>Name des Präparats<input type="text" name="name" class="o" placeholder="z. B. Dexamfetamin Saft"></label>
+      <label>Wirkstoff (freiwillig)<input type="text" name="substance" class="o"></label>
+      <label>Art<select name="stimulant" class="o">
+          <option value="yes">Stimulans</option><option value="no">kein Stimulans</option><option value="" selected>weiß nicht</option></select></label>
+      <label>Einheit<select name="unit" class="o">{% for u in units %}<option value="{{ u }}">{{ u }}</option>{% endfor %}</select></label>
+      <label>Wirkdauer ca. (Stunden)<input type="number" name="duration_h" class="o" min="1" max="24" step="0.5" style="width:90px"></label>
+      <label>Dosis<input type="text" name="dose" placeholder="z. B. 30" required></label>
+      </div>
+    </div>
+  </template>
+<script>
+document.addEventListener('DOMContentLoaded', function () {   // erst wenn der Knopf „+ weiteres“ da ist
+  const box = document.getElementById('med-lines'), tpl = document.getElementById('med-line');
+  const last = {{ (meds[-1].preset if meds and meds[-1].preset else (presets[0][0] if not meds else ''))|tojson }};
+  function add(preset) {
+    const line = tpl.content.firstElementChild.cloneNode(true);
+    const sel = line.querySelector('.med-preset');
+    if (preset !== undefined) sel.value = preset;
+    const sync = () => { const other = !sel.value;
+      line.querySelectorAll('.o').forEach(el => { el.closest('label').style.display = other ? '' : 'none'; });
+      line.querySelector('[name=name]').required = other; };
+    sel.addEventListener('change', sync); sync();
+    line.querySelector('.med-del').onclick = () => { if (box.children.length > 1) { line.remove(); renumber(); } };
+    box.appendChild(line); renumber();
+  }
+  // Rahmen nummerieren; „entfernen“ nur, wenn mehr als ein Medikament im Formular steht
+  function renumber() {
+    const n = box.children.length;
+    [...box.children].forEach((l, i) => {
+      l.querySelector('.med-line-no').textContent = n > 1 ? 'Medikament ' + (i + 1) : 'Medikament';
+      l.querySelector('.med-del').hidden = n < 2; });
+  }
+  add(last);
+  document.getElementById('med-more').onclick = () => add();
+});
+</script>

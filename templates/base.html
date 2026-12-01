@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-180.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dopamine Diaries">
+  <title>{% block title %}Dopamine Diaries{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chartjs-plugin-annotation.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='charts.js') }}"></script>
+</head>
+<body data-theme="{% block page_theme %}violet{% endblock %}">
+{% block nav %}<div class="nav-wrap"><nav>
+  <span class="brand"><img src="{{ url_for('static', filename='icon-180.png') }}" alt=""><span>Dopamine Diaries</span></span>
+  {% set ep = request.endpoint %}
+  <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep=='dashboard' }}">Übersicht</a>
+  <a href="{{ url_for('diary') }}" class="{{ 'active' if ep=='diary' }}">Tagebuch</a>
+  <a href="{{ url_for('graphs') }}" class="{{ 'active' if ep=='graphs' }}">Graphen</a>
+  <a href="{{ url_for('report') }}" class="{{ 'active' if ep=='report' }}">Arztbericht</a>
+  <a href="{{ url_for('settings') }}" class="{{ 'active' if ep=='settings' }}">Einstellungen</a>
+  <span class="spacer"></span>
+  {% if demo %}<span class="meta"><b>DEMO-DATEN</b></span>{% endif %}
+  {% if on_phone %}<form method="post" action="{{ url_for('phone_logout') }}" style="margin:0"><button class="linklike meta" style="background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit">Abmelden</button></form>{% endif %}
+</nav></div>
+<script>
+// Handy: Pfeile am Rand zeigen, dass die Kopfzeile seitlich weitergeht; aktuelle Seite sichtbar machen;
+// beim ersten Aufruf einmal kurz anschubsen.
+(function () {
+  const w = document.querySelector('.nav-wrap'), n = w && w.querySelector('nav');
+  if (!n) return;
+  const upd = () => { w.classList.toggle('at-start', n.scrollLeft < 4);
+    w.classList.toggle('at-end', n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); };
+  n.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd);
+  const act = n.querySelector('a.active');
+  if (act && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, act.offsetLeft - n.clientWidth / 2 + act.offsetWidth / 2);
+  upd();
+  let seen = false; try { seen = sessionStorage.getItem('dd-nav-hint'); sessionStorage.setItem('dd-nav-hint', '1'); } catch (e) {}
+  if (!seen && n.scrollWidth > n.clientWidth + 4 && n.scrollLeft < 4) setTimeout(() => {
+    n.scrollTo({ left: 70, behavior: 'smooth' }); setTimeout(() => n.scrollTo({ left: 0, behavior: 'smooth' }), 650); }, 500);
+})();
+</script>{% endblock %}
+<main>
+{% if update_ready %}<form method="post" action="{{ url_for('restart_app') }}" class="banner info" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:24px">
+  Eine neue Version der App ist installiert.<button class="btn pink">Jetzt neu starten</button></form>{% endif %}
+{% if ts_problem %}<form method="post" action="{{ url_for('tailscale_start') }}" class="banner warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:24px">
+  <input type="hidden" name="next" value="{{ request.full_path }}">
+  {% if ts_problem == 'missing' %}Der Handy-Zugang ist an, aber Tailscale ist nicht installiert – das Handy erreicht die App nicht.
+    <a href="{{ url_for('phone_settings') }}">Handy-Zugang</a>
+  {% elif ts_problem == 'stopped' %}Tailscale läuft nicht – das Handy erreicht die App gerade nicht.<button class="btn pink">Tailscale starten</button>
+  {% else %}Tailscale läuft, aber die Weiterleitung zum Handy fehlt.<button class="btn pink">Einrichten</button>{% endif %}
+</form>{% endif %}
+{% with fl = get_flashed_messages() %}{% if fl %}<div class="banner warn" style="margin-bottom:24px">{{ fl[0] }}</div>{% endif %}{% endwith %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

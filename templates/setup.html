@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block nav %}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Einrichtung</h1>
+  <p class="small" style="margin:0">Schritt {{ step }} von {{ steps|length }} · {{ steps[step - 1] }}
+    <span class="muted"> – alles lässt sich später unter Einstellungen ändern.</span></p>
+  <div class="setup-steps">{% for s in steps %}<span class="{{ 'on' if loop.index <= step }}">{{ loop.index }} {{ s }}</span>{% endfor %}</div>
+</header>
+
+<section class="sec" data-theme="white">
+<div style="max-width:760px">
+{% if error %}<div class="banner warn" style="margin-top:0">{{ error }}</div>{% endif %}
+
+{# ---------- 1 Passwort ---------- #}
+{% if step == 1 %}
+  {% if code %}
+  <h2 style="margin-top:0">Dein Wiederherstellungs-Code</h2>
+  <p style="font-family:var(--mono, monospace); font-size:26px; letter-spacing:.08em; margin:8px 0 16px">{{ code }}</p>
+  <p>Damit lässt sich ein neues Passwort setzen, falls du es vergisst; die Daten bleiben erhalten.
+    <b>Aufschreiben oder ausdrucken</b> und getrennt vom Rechner aufbewahren.</p>
+  <p class="muted small">Ansehen kannst du Passwort und Code später unter Einstellungen → Passwort und Code.
+    Gehen Passwort, Code <i>und</i> Schlüsselbund verloren (z. B. neuer Rechner ohne Sicherung), lassen sich die Daten nicht mehr öffnen – auch nicht von uns.</p>
+  <form action="{{ url_for('setup.wizard', step=2) }}" class="settings-form">
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" required style="min-width:0; width:auto"> Ich habe den Code notiert</label>
+    <button class="btn">Weiter</button></form>
+  {% elif encrypted %}
+  <p style="margin-top:0">✓ Passwort ist festgelegt, die Daten sind verschlüsselt.</p>
+  <p><a class="btn" href="{{ url_for('setup.wizard', step=2) }}">Weiter</a></p>
+  {% else %}
+  <h2 style="margin-top:0">Passwort (freiwillig)</h2>
+  <p>Mit Passwort werden deine Daten verschlüsselt. Du musst es nicht bei jedem Start eingeben: Es liegt im
+    Schlüsselbund des Rechners, die App öffnet sich ohne Eingabe, solange du an deinem Benutzerkonto angemeldet bist.</p>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin:20px 0">
+    <button type="button" class="btn" onclick="document.getElementById('pw-form').style.display='flex'; this.parentElement.style.display='none'" {{ 'disabled' if not has_cipher }}>Passwort festlegen</button>
+    <a class="btn secondary" href="{{ url_for('setup.wizard', step=2) }}">Ohne Passwort fortfahren</a>
+  </div>
+  {% if not has_cipher %}<p class="banner warn">Verschlüsselung ist auf diesem Rechner nicht verfügbar (SQLCipher fehlt).</p>{% endif %}
+  <form method="post" id="pw-form" class="settings-form" style="display:none"><input type="hidden" name="action" value="set_pw">
+    <label>Passwort (mind. {{ min_pw }} Zeichen)<input type="password" name="password" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <label>Wiederholen<input type="password" name="password2" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" name="ask" value="1" style="min-width:0; width:auto"> bei jedem Start fragen</label>
+    <button class="btn">Festlegen</button></form>
+  {% if error %}<script>document.getElementById('pw-form').style.display = 'flex';</script>{% endif %}
+  <p class="muted small" style="margin-top:28px">Ohne Passwort liegen die Daten unverschlüsselt in deinem Benutzerordner. Ein Passwort kannst du jederzeit in den Einstellungen setzen oder entfernen.</p>
+  <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>
+  {% if has_old %}<div class="banner info" style="margin-top:20px">Hier liegen noch alte Daten (z. B. von vor „Neu anfangen“).
+    Ist das Passwort oder der Wiederherstellungs-Code wieder aufgetaucht, kannst du sie zurückholen.
+    <p style="margin:10px 0 0"><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p></div>{% endif %}
+  {% endif %}
+
+{# ---------- 2 Medikament ---------- #}
+{% elif step == 2 %}
+  <h2 style="margin-top:0">Medikament</h2>
+  {% if meds %}
+  <div class="med-saved">{% for m in meds %}
+    <div class="med-saved-row">
+      <span>ab {{ m.date|de_date }}</span><b>{{ m.name }}</b><span>{{ dose_label(m.dose, m.unit) }}</span><span class="muted">{{ m.substance or '' }}</span>
+      <form method="post" onsubmit="return confirm('{{ m.name }} entfernen?')"><input type="hidden" name="action" value="del_med"><input type="hidden" name="id" value="{{ m.id }}">
+        <button class="btn secondary" style="padding:3px 10px">entfernen</button></form>
+    </div>{% endfor %}
+  </div>
+  <h3 style="margin-top:36px">Weiteres Medikament oder andere Dosis</h3>
+  {% else %}
+  <p class="muted small" style="margin-top:0">Was nimmst du, wie viel und ab wann? Mehrere Präparate (z. B. ein Booster am Nachmittag) mit „+ weiteres Medikament“.
+    Für den Vergleich „vorher“ nutzt die App die Zeit vor diesem Datum (falls Uhrdaten da sind).</p>
+  {% endif %}
+  <form method="post" style="margin-top:12px"><input type="hidden" name="action" value="add_med">
+    <div class="settings-form" style="margin-top:0"><label>Ab Datum<input type="date" name="date" required value="{{ today }}"></label></div>
+    {% include '_med_lines.html' %}
+    <div class="settings-form">
+      <button type="button" class="btn secondary" id="med-more">+ weiteres Medikament</button>
+      <button class="btn">{{ 'Hinzufügen' if meds else 'Speichern' }}</button>
+    </div>
+  </form>
+  <p class="muted small" style="margin-top:28px">„Anderes …“: eigenes Präparat mit Name, Wirkstoff, Art (Stimulans oder nicht), Einheit und Wirkdauer.</p>
+  {% if meds %}<p style="margin:48px 0 20px"><a class="btn" href="{{ url_for('setup.wizard', step=3) }}">Weiter</a></p>{% endif %}
+  <p class="small"><a href="{{ url_for('setup.wizard', step=1) }}">← zurück</a>{% if not meds %} · <a href="{{ url_for('setup.wizard', step=3) }}">später eintragen →</a>{% endif %}</p>
+
+{# ---------- 3 Fragen ---------- #}
+{% elif step == 3 %}
+  <h2 style="margin-top:0">Wirkungen und Nebenwirkungen</h2>
+  <p class="muted small" style="margin-top:0">Daraus entstehen die Fragen im Tagebuch. Die Liste passt zu {{ 'deinem Medikament' if meds else 'einem Stimulans' }}.
+    Häkchen weg = Frage nicht stellen. Eigene kannst du unten hinzufügen.</p>
+  <form method="post">
+    {% for kind, kind_label in kinds.items() %}
+    {% set qs = proposals|selectattr('2', 'equalto', kind)|list %}
+    {% if qs %}<h3 style="margin:24px 0 8px">{{ kind_label }}</h3>
+    <div class="q-pick cols2">{% for q in qs %}
+      <label><input type="checkbox" name="keep" value="{{ q[0] }}" checked> <span>{{ q[1] }}{% if q[3] == 'level3' %} <span class="muted small">(nein / leicht / deutlich)</span>{% endif %}</span></label>{% endfor %}
+    </div>{% endif %}
+    {% endfor %}
+    {% if custom %}<h3 style="margin:24px 0 8px">Eigene</h3>
+    <div class="q-pick cols2">{% for q in custom %}<label><input type="checkbox" checked disabled> {{ q.label }}</label>{% endfor %}</div>{% endif %}
+    <h3 style="margin:28px 0 8px">Eigene hinzufügen <span class="muted small">(Skala 0–10, z. B. „Funny Tummy“)</span></h3>
+    {% for i in range(3) %}
+    <div class="settings-form" style="margin-top:8px">
+      <label>Frage<input type="text" name="own_label" maxlength="80"></label>
+      <label>Gruppe<select name="own_kind">{% for kind, kind_label in kinds.items() %}<option value="{{ kind }}" {{ 'selected' if kind == 'side' }}>{{ kind_label }}</option>{% endfor %}</select></label>
+    </div>{% endfor %}
+    <p style="margin-top:28px"><button class="btn">Weiter</button></p>
+  </form>
+  <p class="muted small">Beim Sport fragt das Tagebuch außerdem nach Herzklopfen, Schwindel und Anstrengung; dazu Einnahmezeit und wann die Wirkung nachließ.</p>
+  <p class="small"><a href="{{ url_for('setup.wizard', step=2) }}">← zurück</a></p>
+
+{# ---------- 4 Smartwatch ---------- #}
+{% elif step == 4 %}
+  <h2 style="margin-top:0">Smartwatch?</h2>
+  <form method="post" id="watch-form">
+    <div class="q-pick">
+      <label><input type="radio" name="watch" value="garmin" {{ 'checked' if watch == 'garmin' }}> <span><b>Garmin</b> – bei Garmin Connect anmelden, Daten werden automatisch geladen</span></label>
+      <label><input type="radio" name="watch" value="other" {{ 'checked' if watch == 'other' }}> <span><b>Andere Uhr</b> – Suunto, Polar, Coros … automatisch über intervals.icu, sonst Datei-Import (Apple Health, FIT, CSV); geht jetzt oder später in den Einstellungen</span></label>
+      <label><input type="radio" name="watch" value="none" {{ 'checked' if watch == 'none' }}> <span><b>Ohne Uhr</b> – nur Tagebuch; Graphen mit Uhrdaten werden ausgeblendet</span></label>
+    </div>
+  </form>
+  <div id="garmin-box" style="margin-top:24px; display:none">{% include '_garmin.html' %}</div>
+  <div id="import-box" style="margin-top:24px; display:none">{% include '_import.html' %}</div>
+  <p style="margin-top:28px"><button class="btn" form="watch-form">Weiter</button></p>
+  <p class="small"><a href="{{ url_for('setup.wizard', step=3) }}">← zurück</a></p>
+  <script>
+  (function () {
+    const f = document.getElementById('watch-form'), box = document.getElementById('garmin-box'), imp = document.getElementById('import-box');
+    const sync = () => { box.style.display = (f.watch.value === 'garmin') ? '' : 'none';
+                         imp.style.display = (f.watch.value === 'other') ? '' : 'none'; };
+    f.addEventListener('change', sync); sync();
+  })();
+  </script>
+
+{# ---------- 5 Zum Schluss ---------- #}
+{% elif step == 5 %}
+  <h2 style="margin-top:0">Zum Schluss (freiwillig)</h2>
+  <form method="post" class="settings-form" style="margin-top:0">
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px; width:100%"><input type="checkbox" name="track_cycle" value="1" style="min-width:0; width:auto" {{ 'checked' if track_cycle }}> Periode mittracken (Zyklus-Graphen)</label>
+    <label>Name des Projekts für „konzentriert drangeblieben, davon für …“<input type="text" name="project_name" value="{{ project_name }}" placeholder="z. B. Masterarbeit, Job – leer = Projekt" maxlength="40"></label>
+    <label>Name im Arztbericht<input type="text" name="patient_name" value="{{ patient_name }}" maxlength="80"></label>
+    <div style="width:100%" class="banner info"><b>Keine medizinische Beratung.</b> Die App zeigt nur, was du einträgst und was die Uhr misst.
+      Änderungen an der Medikation immer mit Ärztin oder Arzt besprechen. Die optische Pulsmessung ersetzt kein EKG.</div>
+    <p style="width:100%; margin:0" class="small">Auf der Übersicht stehen oben die wichtigsten Graphen, der Rest unter „Weitere Graphen ↓“. Das lässt sich jederzeit unter „Graphen anpassen“ ändern.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; width:100%">
+      <button class="btn">Fertig</button>
+    </div>
+    <details class="setup-more" style="width:100%">
+      <summary class="small">Weitere Optionen</summary>
+      <p class="small" style="margin:12px 0">Selbst festlegen, welche Graphen oben stehen, welche unter „Weitere Graphen“ und welche ausgeblendet sind.</p>
+      <button class="btn secondary" name="next" value="graphs">Graphen jetzt auswählen</button>
+    </details>
+  </form>
+  <p class="small"><a href="{{ url_for('setup.wizard', step=4) }}">← zurück</a></p>
+{% endif %}
+</div>
+</section>
+{% endblock %}

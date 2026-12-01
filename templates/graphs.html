@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_graphs.html" as G with context %}
+{% block content %}
+<header class="page-head"><h1>Graphen</h1><p class="small" style="margin:0">Antippen für Legende und Erklärung.<br>Ausgegraut: dafür fehlen gerade Daten.</p></header>
+
+<div class="gt-grid">
+  {% for g in graphs %}{{ G.tile(g) }}{% endfor %}
+</div>
+{% if no_watch %}
+<details class="more-graphs no-watch">
+  <summary><span class="m-closed">{{ n_no_watch }} {{ 'Graph braucht' if n_no_watch == 1 else 'Graphen brauchen' }} Uhrdaten ↓</span><span class="m-open">Graphen mit Uhrdaten zuklappen ↑</span></summary>
+  {% for why, gs in no_watch.items() %}
+  <p class="small muted nw-why">{{ why[0]|upper ~ why[1:] }}</p>
+  <div class="gt-grid">
+    {% for g in gs %}<div class="gt gt-off nw-tile" data-theme="{{ g.theme }}" data-id="{{ g.id }}"><h3>{{ g.title }}</h3></div>{% endfor %}
+  </div>
+  {% endfor %}
+</details>
+{% endif %}
+{{ G.texts() }}
+{% endblock %}

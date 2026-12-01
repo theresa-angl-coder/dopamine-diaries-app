@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block page_theme %}white{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<section class="sec" data-theme="white">
+<div style="max-width:380px; margin:10vh auto 0; text-align:center">
+  <img src="{{ url_for('static', filename='icon-180.png') }}" alt="" width="64" height="64" style="border-radius:50%">
+  <h1 style="margin:10px 0 18px">Dopamine Diaries</h1>
+  {% if locked %}
+  <p>Die App ist am Rechner gesperrt. Bitte dort einmal entsperren, dann geht es auch hier weiter.</p>
+  <p><a class="btn secondary" href="">Neu laden</a></p>
+  {% elif disabled %}
+  <p>Der Zugriff vom Handy ist ausgeschaltet. Einschalten am Rechner unter <b>Einstellungen → Zugriff vom Handy</b>.</p>
+  {% elif mac_only %}
+  <p>Das geht nur am Rechner (Passwort, Sicherung, Einrichtung und Handy-Zugang).</p>
+  <p><a class="btn secondary" href="{{ url_for('dashboard') }}">Zur Übersicht</a></p>
+  {% else %}
+  <form method="post" class="settings-form" style="margin:0">
+    <input type="password" name="password" placeholder="Handy-Passwort" autocomplete="current-password" autofocus required
+      style="width:100%; font-size:17px; padding:10px">
+    {% if error %}<p class="worse small" style="margin:8px 0 0">{{ error }}</p>{% endif %}
+    <button class="btn" style="width:100%; padding:11px; margin-top:12px">Öffnen</button>
+  </form>
+  {% endif %}
+</div>
+</section>
+{% endblock %}

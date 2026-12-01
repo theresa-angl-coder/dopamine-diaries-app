@@ -1,0 +1,82 @@
+# Baut die Windows-Version auf GitHub: Seitentest, App mit PyInstaller, Selbsttest der gebauten App,
+# Installer mit Inno Setup. Ergebnis: „Dopamine-Diaries-Windows-Setup-<Version>.exe“ unter Actions → Lauf → Artifacts.
+# Start: von Hand (Actions → „Windows-Installer“ → Run workflow) oder automatisch bei einem Versions-Tag (v0.6.0 …).
+name: Windows-Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-build.txt
+
+      - name: Pakete installieren
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Seitentest
+        run: python tests/test_pages.py
+
+      - name: Icon und Version
+        id: meta
+        shell: bash
+        run: |
+          mkdir -p build
+          python tools/make_icon.py --ico build/icon.ico
+          v=$(python -c "import re; print(re.search(r'VERSION = \"([^\"]+)\"', open('tools/dopamine_diaries.spec', encoding='utf-8').read()).group(1))")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: App bauen (PyInstaller)
+        run: python -m PyInstaller --noconfirm --clean --distpath build/dist --workpath build/work tools/dopamine_diaries.spec
+
+      - name: Selbsttest der gebauten App
+        shell: pwsh
+        run: |
+          $env:TRACKER_DB = "$env:RUNNER_TEMP\selbsttest\tracker.db"
+          $env:DD_SELBSTTEST_DATEI = "$env:RUNNER_TEMP\selbsttest.json"
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\selbsttest" | Out-Null
+          $p = Start-Process -FilePath "build\dist\Dopamine Diaries\Dopamine Diaries.exe" `
+               -ArgumentList "--selbsttest","--netz" -Wait -PassThru
+          if (-not (Test-Path $env:DD_SELBSTTEST_DATEI)) { throw "Kein Ergebnis (Exit-Code $($p.ExitCode))" }
+          Get-Content $env:DD_SELBSTTEST_DATEI
+          python -c "import json, os; r = json.load(open(os.environ['DD_SELBSTTEST_DATEI'], encoding='utf-8')); bad = [k for k, ok in [('sqlcipher', r['sqlcipher'] is True), ('keyring', r['keyring'] is True), ('fenster', r['fenster'] is True), ('seiten', all(v in (200, 302) for v in r['pages'].values())), ('netz', r['netz'] is not None)] if not ok]; print('Selbsttest:', 'OK' if not bad else 'FEHLER bei ' + ', '.join(bad)); raise SystemExit(1 if bad else 0)"
+
+      - name: Installer bauen (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $path = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $path)) { choco install innosetup -y --no-progress | Out-Null }
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          } else { $iscc = $iscc.Source }
+          & $iscc "/DAppVersion=${{ steps.meta.outputs.version }}" tools\windows_installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup fehlgeschlagen" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dopamine-Diaries-Windows-${{ steps.meta.outputs.version }}
+          path: build/installer/*.exe
+          if-no-files-found: error
+          retention-days: 30

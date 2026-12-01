@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block nav %}{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Alte Daten wiederherstellen</h1></header>
+<section class="sec" data-theme="white">
+<div style="max-width:620px">
+  {% if error %}<div class="banner warn" style="margin-top:0">{{ error }}</div>{% endif %}
+  <p style="margin-top:0">Beim Neu-Anfangen und beim Einspielen einer Sicherung legt die App den bisherigen Stand nur beiseite.
+    Hier kannst du ihn zurückholen. Die jetzigen Daten werden dabei ebenfalls nur beiseitegelegt und stehen danach in dieser Liste.</p>
+  <p class="muted small">Waren die alten Daten mit Passwort geschützt, fragt die App danach nach dem Passwort oder dem Wiederherstellungs-Code.</p>
+  {% if versions %}
+  <form method="post" class="settings-form">
+    <div class="q-pick" style="width:100%">
+      {% for v in versions %}
+      <label><input type="radio" name="id" value="{{ v.id }}" required{{ ' checked' if loop.first }}>
+        <span><b>{{ v.when }}</b> · {{ v.label }} · {{ 'mit Passwort' if v.encrypted else 'ohne Passwort' }} · {{ (v.size / 1024)|round|int }} KB</span></label>
+      {% endfor %}
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; font-size:14px; width:100%"><input type="checkbox" name="confirm" value="1" style="min-width:0; width:auto" required> Jetzige Daten beiseitelegen und diesen Stand zurückholen</label>
+    <button class="btn">Wiederherstellen</button>
+  </form>
+  {% else %}
+  <p>Es liegen keine alten Daten vor.</p>
+  {% endif %}
+  {% if can_upload %}<p class="small" style="margin-top:28px">Eine Sicherungsdatei (.zip)? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>{% endif %}
+  <p class="small" style="margin-top:28px"><a href="javascript:history.back()">← zurück</a></p>
+</div>
+</section>
+{% endblock %}

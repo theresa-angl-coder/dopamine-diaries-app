@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "_graphs.html" as G with context %}
+{% block content %}
+<header class="page-head">
+<h1>Übersicht</h1>
+{% if a.start and med_today %}
+<p style="margin-top:0">{{ med_today }} · seit {{ a.start|de_date }} · Tag {{ day_count }}</p>
+{% endif %}
+
+{% if not a.start %}
+<div class="banner warn">Bitte unter <a href="{{ url_for('settings') }}">Einstellungen</a> Startdatum und Dosis eintragen.</div>
+{% endif %}
+{% if not today_done %}
+<div class="banner info">Heute noch kein Tagebucheintrag. <a class="btn pink" style="margin-left:8px" href="{{ url_for('diary') }}">Eintragen</a></div>
+{% endif %}
+
+<div class="small" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+  <span id="sync-status">
+    {% if demo %}Demo-Daten
+    {% elif watch == 'none' %}Ohne Uhr – nur Tagebuch
+    {% elif watch == 'other' and not has_tokens %}{% if last_import %}Uhrdaten importiert am {{ last_import }} · <a href="{{ url_for('settings') }}#import">neue Datei importieren</a>{% else %}Noch keine Uhrdaten: <a href="{{ url_for('settings') }}#import">Datei importieren →</a>{% endif %}
+    {% elif not has_tokens %}Nicht mit Garmin verbunden: <a href="{{ url_for('settings') }}#garmin">anmelden →</a>
+    {% else %}Uhrdaten vom {{ last_sync or '–' }}{% endif %}
+  </span>
+  <button type="button" class="btn secondary small" id="sync-btn" onclick="{{ 'startSync(3)' if has_tokens else 'location.reload()' }}"
+    title="{{ 'Neue Uhrdaten holen und ' if has_tokens }}App neu laden">aktualisieren</button>
+</div>
+</header>
+
+<div class="gt-grid gt-dash">
+  {% for g in top %}{{ G.tile(g) }}{% endfor %}
+</div>
+
+{% if more %}
+<details class="more-graphs" id="weitere"{{ ' open' if not top }}>
+  <summary><span class="m-closed">Weitere Graphen ↓</span><span class="m-open">Weniger Graphen ↑</span></summary>
+  <div class="gt-grid gt-dash">
+    {% for g in more %}{{ G.tile(g) }}{% endfor %}
+  </div>
+</details>
+{% endif %}
+{% if waiting %}<p class="small muted" style="margin:24px 0 64px">{{ waiting|length }} {{ 'Graph wartet' if waiting|length == 1 else 'Graphen warten' }} noch auf Daten. <a href="{{ url_for('graph_layout') }}">Graphen anpassen →</a></p>{% endif %}
+<p class="dash-foot"><a class="btn secondary" href="{{ url_for('graph_layout') }}">Graphen anpassen</a></p>
+{% if not top and not more %}<p class="muted">Alle Graphen sind ausgeblendet. <a href="{{ url_for('graph_layout') }}">Graphen anpassen →</a></p>{% endif %}
+
+{{ G.texts() }}
+<script>
+// Beim Blättern durch die Tage an derselben Stelle bleiben (und „Weitere Graphen“ offen lassen)
+document.querySelectorAll('.daynav').forEach(el => el.addEventListener('click', () => {
+  try { sessionStorage.setItem('dd-scroll', JSON.stringify([window.scrollY, !!document.querySelector('.more-graphs[open]')])); } catch (e) {}
+}));
+(function () {
+  let v = null;
+  try { v = JSON.parse(sessionStorage.getItem('dd-scroll')); sessionStorage.removeItem('dd-scroll'); } catch (e) {}
+  if (Array.isArray(v)) {
+    const m = document.querySelector('.more-graphs'); if (m && v[1]) m.open = true;
+    history.scrollRestoration = 'manual';
+    window.scrollTo(0, v[0]);
+    window.addEventListener('load', () => window.scrollTo(0, v[0]));
+  }
+})();
+
+function startSync(days) {
+  const st = document.getElementById('sync-status');
+  st.textContent = 'Hole neue Uhrdaten …';
+  const fd = new FormData(); fd.append('days', days);
+  fetch('/sync', { method: 'POST', body: fd }).then(poll);
+  function poll() {
+    fetch('/sync/status').then(r => r.json()).then(s => {
+      st.textContent = s.error || s.log[s.log.length - 1] || '…';
+      if (s.running) setTimeout(poll, 1000);
+      else if (!s.error) setTimeout(() => location.reload(), 600);
+    });
+  }
+}
+{% if auto_sync %}startSync(3);{% endif %}
+</script>
+{% endblock %}

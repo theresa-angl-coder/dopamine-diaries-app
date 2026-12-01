@@ -1,0 +1,166 @@
+{# Datei-Import für andere Uhren – genutzt in Einstellungen und Einrichtung. Braucht last_import, last_import_info. #}
+<div style="max-width:620px" class="import-box">
+  <p class="small" id="imp-last" style="margin-top:0">{% if last_import %}Letzter Import: {{ last_import }}{% if last_import_info %} · {{ last_import_info }}{% endif %}{% else %}<span class="muted">Noch nichts importiert.</span>{% endif %}</p>
+
+  <h3 style="margin:18px 0 6px">Automatisch über intervals.icu (Suunto, Polar, Coros, Wahoo, Oura …)</h3>
+  <div id="icu-on" {{ 'hidden' if not intervals_name }}>
+    <p class="small" style="margin:0 0 8px">✓ Verbunden mit intervals.icu<span id="icu-name">{{ ' als ' ~ intervals_name if intervals_name }}</span>.
+      Neue Daten kommen beim Öffnen der Übersicht und über „aktualisieren“.</p>
+    <p style="display:flex; gap:10px; flex-wrap:wrap; margin:0"><button type="button" class="btn secondary small" id="icu-sync">Jetzt abgleichen</button>
+      <button type="button" class="btn secondary small" id="icu-off">Trennen</button></p>
+  </div>
+  <div id="icu-setup" {{ 'hidden' if intervals_name }}>
+    <p class="small" style="margin:0 0 6px">Einmal einrichten, danach kommen Schlaf, Ruhepuls, HRV und Trainings von selbst:</p>
+    <ol class="small" style="margin:0 0 10px; padding-left:20px">
+      <li>Auf <b>intervals.icu</b> ein kostenloses Konto anlegen.</li>
+      <li>Dort unter <b>Settings</b> die Uhr verbinden (z. B. <b>Suunto → Connect</b>), bei Suunto die
+        <b>Wellness-Daten</b> (Schlaf, Ruhepuls, HRV) einschalten und mit <b>Download Old Data</b> auch die ältere Zeit holen.</li>
+      <li>Ganz unten in den Settings bei <b>Developer Settings</b> einen <b>API Key</b> erzeugen und hier einfügen.</li>
+    </ol>
+    <form id="icu-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+      <input type="password" name="key" placeholder="API Key von intervals.icu" autocomplete="off" style="min-width:260px" required>
+      <button class="btn">Verbinden</button>
+    </form>
+  </div>
+  <p class="small" id="icu-msg"></p>
+  <p class="muted small">Über intervals.icu gibt es keinen Puls über den ganzen Tag und keine Stresswerte – Graphen dazu bleiben
+    ausgegraut. Trainings, die nur über Strava dort ankommen, gibt intervals.icu nicht weiter. Der Schlüssel bleibt verschlüsselt auf diesem Rechner.</p>
+
+  <h3 style="margin:24px 0 6px">Apple Health (Apple Watch, iPhone)</h3>
+  <ol class="small" style="margin:0 0 10px; padding-left:20px">
+    <li>iPhone: <b>Health-App → Profilbild</b> (oben rechts) <b>→ „Alle Gesundheitsdaten exportieren“</b>.</li>
+    <li>Die Datei <b>Export.zip</b> auf den Rechner holen (AirDrop, Dateien-App oder Mail an dich selbst).</li>
+    <li>Hier auswählen – auch große Dateien gehen, das Lesen dauert dann ein paar Minuten.</li>
+  </ol>
+  <form id="imp-apple" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+    <input type="file" name="file" accept=".zip,.xml" required>
+    <button class="btn">Importieren</button>
+  </form>
+  <div id="imp-apple-run" style="display:none; margin-top:10px">
+    <progress max="100" value="0" style="width:100%; max-width:420px"></progress>
+    <p class="small muted" style="margin:4px 0 0"></p>
+  </div>
+  <p class="small" id="imp-apple-msg"></p>
+  <p class="muted small">Übernommen werden Puls (Tagesverlauf, Ruhepuls), HRV, Schlaf mit Phasen, Schritte, Atemfrequenz,
+    Sauerstoff und Workouts. Apple misst HRV als <i>SDNN</i> – die Graphen beschriften das so, weil die Werte nicht mit
+    Garmin (RMSSD) vergleichbar sind. Stress und Body Battery gibt es nur bei Garmin. Ein erneuter Import doppelt nichts.</p>
+  <p class="small"><b>Polar, Withings, Oura … mit iPhone:</b> In der App des Herstellers die Verbindung zu Apple Health
+    einschalten, dann landen die Daten (je nach Hersteller Workouts, Schlaf, Schritte, Puls) in der Health-App und kommen mit diesem Export mit.
+    <b>Suunto</b> gibt an Apple Health vermutlich nur Trainings, Schritte und Puls weiter, keinen Schlaf und keine HRV – dafür besser intervals.icu oben.</p>
+
+  <h3 style="margin:24px 0 6px">Trainings als FIT-Datei (Suunto, Polar, Coros …)</h3>
+  <p class="small" style="margin:0 0 10px">Nur nötig ohne intervals.icu. Per FIT-Datei kommen nur Trainings, jedes muss einzeln exportiert werden. <b>Suunto-App:</b> Training öffnen → <b>⋯</b> oben rechts →
+    <b>Exportieren → FIT</b>. Mehrere Dateien auf einmal oder als ZIP gehen. Übernommen werden Training, Dauer, Distanz und Puls;
+    Schlaf und Ruhepuls stehen nicht in FIT-Dateien – dafür die CSV-Vorlage unten.</p>
+  <form class="imp-csv" data-url="{{ url_for('import_fit') }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+    <input type="file" name="file" accept=".fit,.zip" multiple required>
+    <button class="btn secondary">FIT importieren</button>
+  </form>
+  <div class="imp-csv-msg small"></div>
+
+  <h3 style="margin:24px 0 6px">CSV-Datei (andere Uhren, Tabellen)</h3>
+  <p class="small" style="margin:0 0 10px">Eine Zeile pro Tag. Vorlage herunterladen, in Excel/Numbers ausfüllen, als CSV speichern.
+    <a href="{{ url_for('import_template', kind='tageswerte') }}" download="dopamine-diaries-tageswerte.csv">Vorlage Tageswerte ↓</a></p>
+  <form class="imp-csv" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+    <input type="hidden" name="kind" value="tage">
+    <input type="file" name="file" accept=".csv,.txt" required>
+    <button class="btn secondary">CSV importieren</button>
+  </form>
+  <div class="imp-csv-msg small"></div>
+  <details style="margin-top:12px">
+    <summary class="small">Spalten und Puls-Tagesverlauf</summary>
+    <p class="small muted">Pflicht ist <code>datum</code> (2026-11-20 oder 20.11.2026), dazu beliebig viele von:
+      <code>ruhepuls</code>, <code>hrv</code> (RMSSD, wie Garmin/Fitbit/Oura), <code>hrv_sdnn</code>, <code>schlaf_stunden</code>,
+      <code>tiefschlaf_h</code>, <code>rem_h</code>, <code>leichtschlaf_h</code>, <code>wach_h</code>, <code>einschlafen</code>,
+      <code>aufwachen</code> (HH:MM), <code>schritte</code>, <code>atemfrequenz</code>, <code>spo2</code>.
+      Leere Zellen ändern nichts; Komma oder Punkt als Dezimalzeichen, Trennzeichen Semikolon oder Komma.</p>
+    <p class="small" style="margin:0 0 8px">Puls über den Tag (für „Puls rund um die Einnahme“): Spalten <code>zeitpunkt</code>, <code>puls</code>.
+      <a href="{{ url_for('import_template', kind='puls') }}" download="dopamine-diaries-puls.csv">Vorlage Puls ↓</a></p>
+    <form class="imp-csv" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+      <input type="hidden" name="kind" value="puls">
+      <input type="file" name="file" accept=".csv,.txt" required>
+      <button class="btn secondary">Puls-CSV importieren</button>
+    </form>
+    <div class="imp-csv-msg small"></div>
+  </details>
+</div>
+
+<script>
+(function () {
+  const im = document.getElementById('icu-msg'), say = (t, cls) => { im.textContent = t; im.className = 'small ' + (cls || 'muted'); };
+  function follow() {
+    fetch('{{ url_for("sync_status") }}').then(r => r.json()).then(s => {
+      if (s.running) { say(s.log[s.log.length - 1] || 'Hole Daten …'); setTimeout(follow, 1000); }
+      else if (s.error) say(s.error, 'worse');
+      else say('✓ ' + (s.log[s.log.length - 1] || 'Fertig.'), 'better');
+    });
+  }
+  document.getElementById('icu-form').addEventListener('submit', ev => {
+    ev.preventDefault(); say('Prüfe Schlüssel …');
+    fetch('{{ url_for("intervals_connect") }}', { method: 'POST', body: new FormData(ev.target) }).then(r => r.json()).then(s => {
+      if (!s.ok) return say(s.error, 'worse');
+      document.getElementById('icu-name').textContent = ' als ' + s.name;
+      document.getElementById('icu-setup').hidden = true; document.getElementById('icu-on').hidden = false;
+      ev.target.reset(); follow();
+    }).catch(() => say('Verbinden fehlgeschlagen.', 'worse'));
+  });
+  document.getElementById('icu-sync').addEventListener('click', () => {
+    const fd = new FormData(); fd.append('days', 14);
+    fetch('/sync', { method: 'POST', body: fd }).then(follow);
+  });
+  document.getElementById('icu-off').addEventListener('click', () => {
+    fetch('{{ url_for("intervals_disconnect") }}', { method: 'POST' }).then(() => {
+      document.getElementById('icu-setup').hidden = false; document.getElementById('icu-on').hidden = true;
+      say('Getrennt. Bereits geladene Daten bleiben.');
+    });
+  });
+})();
+(function () {
+  const f = document.getElementById('imp-apple'), run = document.getElementById('imp-apple-run');
+  const bar = run.querySelector('progress'), txt = run.querySelector('p'), msg = document.getElementById('imp-apple-msg');
+  const last = document.getElementById('imp-last');
+  function show(s) {
+    if (s.running) {
+      run.style.display = ''; f.querySelector('button').disabled = true; msg.textContent = '';
+      bar.value = s.progress || 0; txt.textContent = (s.message || 'Lese …') + ' ' + (s.progress || 0) + ' %';
+      setTimeout(poll, 700); return;
+    }
+    run.style.display = 'none'; f.querySelector('button').disabled = false;
+    if (s.error) { msg.textContent = s.error; msg.className = 'small worse'; }
+    else if (s.result) {
+      msg.textContent = '✓ ' + s.message; msg.className = 'small better';
+      last.textContent = 'Letzter Import: gerade eben · Apple Health: ' + s.message.replace(' importiert.', '');
+    }
+  }
+  function poll() { fetch('{{ url_for("import_status") }}').then(r => r.json()).then(show); }
+  f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const xhr = new XMLHttpRequest();
+    run.style.display = ''; msg.textContent = ''; f.querySelector('button').disabled = true;
+    xhr.upload.onprogress = e => { if (e.lengthComputable) { const p = Math.round(e.loaded * 100 / e.total);
+      bar.value = p; txt.textContent = 'Übertrage Datei … ' + p + ' %'; } };
+    xhr.onload = () => { try { show(JSON.parse(xhr.responseText)); } catch (e) { show({ error: 'Hochladen fehlgeschlagen.' }); } };
+    xhr.onerror = () => show({ error: 'Hochladen fehlgeschlagen.' });
+    xhr.open('POST', '{{ url_for("import_apple") }}'); xhr.send(new FormData(f));
+  });
+  fetch('{{ url_for("import_status") }}').then(r => r.json()).then(s => { if (s.running) show(s); });
+
+  document.querySelectorAll('.imp-csv').forEach(form => form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const out = form.nextElementSibling;
+    out.textContent = 'Prüfe …'; out.className = 'imp-csv-msg small muted';
+    fetch(form.dataset.url || '{{ url_for("import_csv") }}', { method: 'POST', body: new FormData(form) }).then(r => r.json()).then(s => {
+      out.textContent = '';
+      if (s.ok) { out.textContent = '✓ ' + s.message; out.className = 'imp-csv-msg small better';
+        last.textContent = 'Letzter Import: gerade eben · ' + s.message; form.reset();
+        if (!(s.errors || []).length) return; }
+      else out.className = 'imp-csv-msg small worse';
+      const p = document.createElement('p'); p.style.margin = '6px 0 2px';
+      p.textContent = s.ok ? 'Übersprungen:' : 'Nichts importiert – bitte korrigieren:'; out.appendChild(p);
+      const ul = document.createElement('ul'); ul.style.margin = '0'; ul.style.paddingLeft = '20px';
+      (s.errors || []).forEach(e => { const li = document.createElement('li'); li.textContent = e; ul.appendChild(li); });
+      out.appendChild(ul);
+    }).catch(() => { out.textContent = 'Hochladen fehlgeschlagen.'; out.className = 'imp-csv-msg small worse'; });
+  }));
+})();
+</script>

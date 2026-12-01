@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block nav %}{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Dopamine Diaries</h1></header>
+<section class="sec" data-theme="white">
+<div style="max-width:520px">
+  {% if error %}<div class="banner warn" style="margin-top:0">{{ error }}</div>{% endif %}
+
+  {% if mode == 'pw' %}
+  <h2 style="margin-top:0">Entsperren</h2>
+  <p class="muted small">Deine Daten sind mit einem Passwort geschützt.</p>
+  <form method="post" class="settings-form"><input type="hidden" name="mode" value="pw">
+    <label>Passwort<input type="password" name="password" autocomplete="current-password" autofocus required></label>
+    <button class="btn">Öffnen</button></form>
+  <p class="small" style="margin-top:28px"><a href="{{ url_for('setup.unlock', mode='code') }}">Passwort vergessen? Mit dem Wiederherstellungs-Code öffnen →</a></p>
+
+  {% elif mode == 'code' %}
+  <h2 style="margin-top:0">Mit Wiederherstellungs-Code öffnen</h2>
+  <p class="muted small">Der Code wurde beim Festlegen des Passworts angezeigt (z. B. K7QM-2XRA-9PLD-F4WE). Danach legst du ein neues Passwort fest; deine Daten bleiben erhalten.</p>
+  <form method="post" class="settings-form"><input type="hidden" name="mode" value="code">
+    <label>Code<input type="text" name="code" autocomplete="off" autofocus required style="text-transform:uppercase; letter-spacing:.08em"></label>
+    <button class="btn">Öffnen</button></form>
+  <p class="small" style="margin-top:28px"><a href="{{ url_for('setup.unlock') }}">← mit Passwort</a> ·
+    <a href="{{ url_for('setup.unlock', mode='lost') }}">Passwort und Code verloren?</a></p>
+
+  {% elif mode == 'new' %}
+  <h2 style="margin-top:0">Neues Passwort festlegen</h2>
+  <p class="muted small">Der Code hat funktioniert. Bitte jetzt ein neues Passwort wählen (mindestens {{ min_pw }} Zeichen). Der Wiederherstellungs-Code bleibt gültig.</p>
+  <form method="post" class="settings-form"><input type="hidden" name="mode" value="new">
+    <label>Neues Passwort<input type="password" name="password" minlength="{{ min_pw }}" autocomplete="new-password" autofocus required></label>
+    <label>Wiederholen<input type="password" name="password2" minlength="{{ min_pw }}" autocomplete="new-password" required></label>
+    <button class="btn">Speichern</button></form>
+
+  {% elif mode == 'lost' %}
+  <h2 style="margin-top:0">Passwort und Code verloren</h2>
+  <p>Ohne Passwort oder Wiederherstellungs-Code lassen sich die Daten nicht mehr öffnen – auch nicht von uns.
+    Du kannst nur neu anfangen. Falls du eine Sicherung hast, kannst du sie danach in der Einrichtung einspielen.</p>
+  <p class="muted small">Die verschlüsselte Datei wird nicht gelöscht, sondern umbenannt (falls der Code doch noch auftaucht).</p>
+  <form method="post" action="{{ url_for('setup.start_over') }}" class="settings-form">
+    <label>Zum Bestätigen <b>NEU ANFANGEN</b> eintippen<input type="text" name="confirm" autocomplete="off" required></label>
+    <button class="btn secondary">Neu anfangen</button></form>
+  {% if has_old %}<p class="small" style="margin-top:20px">Schon einmal neu angefangen? Die alten Daten liegen noch da.</p>
+  <p><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p>{% endif %}
+  <p class="small" style="margin-top:28px"><a href="{{ url_for('setup.unlock') }}">← zurück</a></p>
+  {% endif %}
+</div>
+</section>
+{% endblock %}

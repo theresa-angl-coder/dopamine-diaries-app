@@ -1,0 +1,71 @@
+{# Garmin-Anmeldung – genutzt in Einstellungen und Einrichtung. Braucht garmin_connected, garmin_name. #}
+<div style="max-width:560px">
+  {% if garmin_connected %}
+    <div class="banner good" style="margin:0 0 12px">✓ Verbunden{% if garmin_name %} als <b>{{ garmin_name }}</b>{% endif %}</div>
+    
+    <form method="post" action="{{ url_for('garmin_logout') }}" onsubmit="return confirm('Garmin-Verbindung trennen? Bereits geladene Daten bleiben erhalten.')">
+      <button class="btn secondary">Verbindung trennen</button>
+    </form>
+  {% else %}
+    <p style="margin-top:0">Zugangsdaten wie in der Garmin-Connect-App.</p>
+    <form id="garmin-login" onsubmit="garminLogin(event)">
+     <fieldset id="login-fields" class="plain-fieldset" style="display:grid; gap:10px">
+      <label>E-Mail<br><input type="email" name="email" autocomplete="username" required style="width:100%"></label>
+      <label>Passwort<br><input type="password" name="password" autocomplete="current-password" required style="width:100%"></label>
+      <div><button class="btn" id="login-btn">Bei Garmin anmelden</button></div>
+     </fieldset>
+    </form>
+    <form id="garmin-mfa" onsubmit="garminMfa(event)" style="display:none; gap:10px">
+      <label>Bestätigungscode<br><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" style="width:160px"></label>
+      <div><button class="btn">Code senden</button></div>
+    </form>
+    <p id="login-msg" class="small" style="margin-bottom:0"></p>
+    <p class="muted small">Passwort wird nicht gespeichert. Beim ersten Mal werden ältere Daten geladen (einige Minuten).</p>
+  {% endif %}
+</div>
+
+<script>
+function showLogin(s) {
+  const msg = document.getElementById('login-msg');
+  const btn = document.getElementById('login-btn');
+  if (!msg) return;
+  let text = s.message || '';
+  if (s.status === 'ok' && s.sync) {
+    if (s.sync.running) text += ' Lade Daten: ' + (s.sync.log[s.sync.log.length - 1] || '…');
+    else if (s.sync.error) text += ' ' + s.sync.error;
+  }
+  msg.textContent = text;
+  msg.className = 'small ' + (s.status === 'error' ? 'worse' : s.status === 'ok' ? 'better' : 'muted');
+  document.getElementById('garmin-mfa').style.display = s.status === 'need_mfa' ? 'grid' : 'none';
+  document.getElementById('garmin-login').style.display = s.status === 'need_mfa' ? 'none' : 'block';
+  if (s.status === 'need_mfa') document.querySelector('#garmin-mfa input').focus();
+  // Während des Ladens bleiben E-Mail und Passwort stehen, sind aber ausgegraut; bei einem Fehler wieder bearbeitbar
+  const busy = s.status === 'running' || s.status === 'need_mfa' || s.status === 'ok';
+  document.getElementById('login-fields').disabled = busy;
+  btn.textContent = busy ? 'Anmeldung läuft …' : 'Bei Garmin anmelden';
+  if (s.status === 'running' || s.status === 'need_mfa' || (s.status === 'ok' && s.sync && s.sync.running))
+    setTimeout(pollLogin, 1000);
+  else if (s.status === 'ok') setTimeout(() => location.reload(), 1500);
+}
+function pollLogin() { fetch('/garmin/status').then(r => r.json()).then(showLogin); }
+function garminLogin(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  document.getElementById('login-fields').disabled = true;   // sofort ausgrauen, Eingaben bleiben stehen
+  fetch('/garmin/login', { method: 'POST', body: fd }).then(r => r.json()).then(showLogin);
+}
+function garminMfa(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  ev.target.querySelectorAll('input, button').forEach(el => el.disabled = true);
+  fetch('/garmin/mfa', { method: 'POST', body: fd }).then(r => r.json()).then(s => {
+    ev.target.querySelectorAll('input, button').forEach(el => el.disabled = false);
+    if (s.status !== 'need_mfa') ev.target.code.value = '';
+    showLogin(s);
+  });
+}
+// Falls die Seite während einer laufenden Anmeldung neu geladen wird
+fetch('/garmin/status').then(r => r.json()).then(s => { if (s.status !== 'idle') {
+  const d = document.getElementById('garmin'); if (d && d.tagName === 'DETAILS') d.open = true;   // laufende Anmeldung sichtbar
+  showLogin(s); } });
+</script>
