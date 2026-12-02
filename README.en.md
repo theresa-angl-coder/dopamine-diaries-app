@@ -69,14 +69,14 @@ delete that folder to remove it. Backups: **Einstellungen → Sicherung** (Setti
 
 ## Setup
 
-A four-step assistant runs on first launch (everything can be changed later in the settings):
+A five-step assistant runs on first launch (everything can be changed later in the settings):
 
-1. **Medication:** from the list or “other”, with dose and start date.
-2. **Effects and side effects:** suggestions matching the substance; remove or add your own.
-3. **Smartwatch:** Garmin (log in inside the app), another watch (file import: Apple Health export, FIT files
+1. **Name:** shown at the top of the doctor’s report.
+2. **Medication:** from the list or “other”, with dose and start date.
+3. **Effects and side effects:** suggestions matching the substance; remove or add your own.
+4. **Smartwatch:** Garmin (log in inside the app), another watch (intervals.icu or file import: Apple Health export, FIT files
    e.g. from Suunto, Polar, Coros, or a CSV template) or none.
-4. **Finally:** track your period, name of your project (“hours of focused work, of which for …”),
-   name shown on the report.
+5. **Finally:** track your period and weight, name of your project (“hours of focused work, of which for …”).
 
 The app no longer offers a password for now (`OFFER_PASSWORD` in `secure.py`). Anyone who already set one can keep
 using it or remove it under **Einstellungen → Passwort und Sicherung**.

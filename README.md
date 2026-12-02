@@ -109,13 +109,14 @@ Seitentest (auch mit verschlüsselter Datenbank; nutzt einen Temp-Ordner und ein
 
 ## Einrichtung
 
-Beim ersten Start führt ein Assistent durch vier Schritte (alles später unter **Einstellungen** änderbar):
+Beim ersten Start führt ein Assistent durch fünf Schritte (alles später unter **Einstellungen** änderbar):
 
-1. **Medikament:** aus der Liste (Elvanse, Medikinet retard, Ritalin LA, Concerta, Kinecteen,
+1. **Name:** steht oben im Arztbericht.
+2. **Medikament:** aus der Liste (Elvanse, Medikinet retard, Ritalin LA, Concerta, Kinecteen,
    Methylphenidat unretardiert, Strattera, Intuniv) oder „Anderes …“; auch mehrere gleichzeitig.
-2. **Wirkungen und Nebenwirkungen:** Vorschlag passend zum Wirkstoff, abwählen oder eigene hinzufügen.
-3. **Smartwatch:** Garmin, andere Uhr (Datei-Import: Apple-Health-Export, FIT-Dateien z. B. von Suunto, oder CSV-Vorlage) oder ohne Uhr.
-4. **Zum Schluss:** Periode mittracken, Name des Projekts, Name im Arztbericht.
+3. **Wirkungen und Nebenwirkungen:** Vorschlag passend zum Wirkstoff, abwählen oder eigene hinzufügen.
+4. **Smartwatch:** Garmin, andere Uhr (intervals.icu oder Datei-Import: Apple-Health-Export, FIT-Dateien z. B. von Suunto, oder CSV-Vorlage) oder ohne Uhr.
+5. **Zum Schluss:** Periode mittracken, Gewicht, Name des Projekts.
 
 Unter **Einstellungen → Sicherung**: Sicherung herunterladen und einspielen.
 

@@ -107,13 +107,17 @@ def wizard_start():
 def wizard(step):
     con = db.connect()
     step = max(1, min(step, len(STEPS)))
-    if step == 1 and not secure.OFFER_PASSWORD and not secure.encrypted():
-        return redirect(url_for("setup.wizard", step=2))
-    ctx = {"step": step, "steps": STEPS, "error": None}
+    offer_pw = secure.OFFER_PASSWORD or secure.encrypted()
+    # ohne Passwort-Angebot fragt Schritt 1 nur den Namen (für den Arztbericht)
+    ctx = {"step": step, "steps": STEPS if offer_pw else ["Name"] + STEPS[1:], "error": None}
     if request.method == "POST":
         f = request.form
         action = f.get("action")
-        if step == 1 and action == "set_pw":
+        if step == 1 and action == "set_name":
+            db.set_setting(con, "patient_name", (f.get("patient_name") or "").strip()[:80])
+            con.commit()
+            return redirect(url_for("setup.wizard", step=2))
+        elif step == 1 and action == "set_pw":
             pw, pw2 = f.get("password", ""), f.get("password2", "")
             if not secure.check_password(pw):
                 ctx["error"] = f"Bitte mindestens {secure.MIN_PW} Zeichen."
@@ -152,7 +156,8 @@ def wizard(step):
             db.set_setting(con, "track_cycle", "1" if f.get("track_cycle") else "0")
             db.set_setting(con, "track_weight", "1" if f.get("track_weight") else "0")
             db.set_setting(con, "project_name", (f.get("project_name") or "").strip()[:40])
-            db.set_setting(con, "patient_name", (f.get("patient_name") or "").strip()[:80])
+            if "patient_name" in f:   # nur mit Passwort-Schritt; sonst kommt der Name aus Schritt 1
+                db.set_setting(con, "patient_name", (f.get("patient_name") or "").strip()[:80])
             db.set_setting(con, "setup_done", "1")
             con.commit()
             if f.get("next") == "graphs":

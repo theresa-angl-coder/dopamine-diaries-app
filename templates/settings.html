@@ -274,7 +274,7 @@
     <label>Sport: Zeitraum vor Start
       <select name="sport_baseline_days">{% for d, t in [(90,'3 Monate'),(180,'6 Monate'),(365,'1 Jahr'),(730,'2 Jahre')] %}
         <option value="{{ d }}" {{ 'selected' if sport_baseline_days|int == d }}>{{ t }}</option>{% endfor %}</select></label>
-    <label>Name im Arztbericht (optional)<input type="text" name="patient_name" value="{{ patient_name }}"></label>
+    <label>Dein Name (steht im Arztbericht)<input type="text" name="patient_name" value="{{ patient_name }}"></label>
     <label>Smartwatch
       <select name="watch">{% for v, t in [('garmin', 'Garmin'), ('other', 'andere Uhr (intervals.icu oder Datei-Import)'), ('none', 'ohne Uhr')] %}
         <option value="{{ v }}" {{ 'selected' if watch == v }}>{{ t }}</option>{% endfor %}</select></label>

@@ -3,18 +3,29 @@
 {% block content %}
 <header class="page-head">
   <h1>Einrichtung</h1>
-  {% set off = 0 if offer_pw else 1 %}{# ohne Passwort-Schritt: Schritte ab „Medikament“ zählen #}
-  <p class="small" style="margin:0">Schritt {{ step - off }} von {{ steps|length - off }} · {{ steps[step - 1] }}
+    <p class="small" style="margin:0">Schritt {{ step }} von {{ steps|length }} · {{ steps[step - 1] }}
     <span class="muted"> – alles lässt sich später unter Einstellungen ändern.</span></p>
-  <div class="setup-steps">{% for s in steps[off:] %}<span class="{{ 'on' if loop.index + off <= step }}">{{ loop.index }} {{ s }}</span>{% endfor %}</div>
+  <div class="setup-steps">{% for s in steps %}<span class="{{ 'on' if loop.index <= step }}">{{ loop.index }} {{ s }}</span>{% endfor %}</div>
 </header>
 
 <section class="sec" data-theme="white">
 <div style="max-width:760px">
 {% if error %}<div class="banner warn" style="margin-top:0">{{ error }}</div>{% endif %}
 
+{# ---------- 1 Name (ohne Passwort-Angebot) ---------- #}
+{% if step == 1 and not offer_pw %}
+  <h2 style="margin-top:0">Wie heißt du?</h2>
+  <form method="post" class="settings-form" style="margin-top:0"><input type="hidden" name="action" value="set_name">
+    <label>Name<input type="text" name="patient_name" value="{{ patient_name }}" maxlength="80" autocomplete="name" autofocus></label>
+    <p class="muted small" style="width:100%; margin:0">Steht oben im Arztbericht.</p>
+    <button class="btn">Weiter</button>
+  </form>
+  <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>
+  {% if has_old %}<div class="banner info" style="margin-top:20px">Hier liegen noch alte Daten (z. B. von vor „Neu anfangen“).
+    <p style="margin:10px 0 0"><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p></div>{% endif %}
+
 {# ---------- 1 Passwort ---------- #}
-{% if step == 1 %}
+{% elif step == 1 %}
   {% if code %}
   <h2 style="margin-top:0">Dein Wiederherstellungs-Code</h2>
   <p style="font-family:var(--mono, monospace); font-size:26px; letter-spacing:.08em; margin:8px 0 16px">{{ code }}</p>
@@ -76,12 +87,7 @@
   </form>
   <p class="muted small" style="margin-top:28px">„Anderes …“: eigenes Präparat mit Name, Wirkstoff, Art (Stimulans oder nicht), Einheit und Wirkdauer.</p>
   {% if meds %}<p style="margin:48px 0 20px"><a class="btn" href="{{ url_for('setup.wizard', step=3) }}">Weiter</a></p>{% endif %}
-  <p class="small">{% if offer_pw %}<a href="{{ url_for('setup.wizard', step=1) }}">← zurück</a>{% if not meds %} · {% endif %}{% endif %}{% if not meds %}<a href="{{ url_for('setup.wizard', step=3) }}">später eintragen →</a>{% endif %}</p>
-  {% if not offer_pw %}
-  <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>
-  {% if has_old %}<div class="banner info" style="margin-top:20px">Hier liegen noch alte Daten (z. B. von vor „Neu anfangen“).
-    <p style="margin:10px 0 0"><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p></div>{% endif %}
-  {% endif %}
+  <p class="small"><a href="{{ url_for('setup.wizard', step=1) }}">← zurück</a>{% if not meds %} · <a href="{{ url_for('setup.wizard', step=3) }}">später eintragen →</a>{% endif %}</p>
 
 {# ---------- 3 Fragen ---------- #}
 {% elif step == 3 %}
@@ -139,7 +145,7 @@
     <label style="display:flex; align-items:center; gap:8px; font-size:14px; width:100%"><input type="checkbox" name="track_cycle" value="1" style="min-width:0; width:auto" {{ 'checked' if track_cycle }}> Periode mittracken (Zyklus-Graphen)</label>
 <label style="display:flex; align-items:center; gap:8px; font-size:14px; width:100%"><input type="checkbox" name="track_weight" value="1" style="min-width:0; width:auto" {{ 'checked' if track_weight }}> Gewicht im Tagebuch abfragen (kg)</label>
     <label>Name des Projekts für „konzentriert drangeblieben, davon für …“<input type="text" name="project_name" value="{{ project_name }}" placeholder="z. B. Masterarbeit, Job – leer = Projekt" maxlength="40"></label>
-    <label>Name im Arztbericht<input type="text" name="patient_name" value="{{ patient_name }}" maxlength="80"></label>
+    {% if offer_pw %}<label>Dein Name<input type="text" name="patient_name" value="{{ patient_name }}" maxlength="80"></label>{% endif %}
     <div style="width:100%" class="banner info"><b>Keine medizinische Beratung.</b> Die App zeigt nur, was du einträgst und was die Uhr misst.
       Änderungen an der Medikation immer mit Ärztin oder Arzt besprechen. Die optische Pulsmessung ersetzt kein EKG.</div>
     <p style="width:100%; margin:0" class="small">Auf der Übersicht stehen oben die wichtigsten Graphen, der Rest unter „Weitere Graphen ↓“. Das lässt sich jederzeit unter „Graphen anpassen“ ändern.</p>
