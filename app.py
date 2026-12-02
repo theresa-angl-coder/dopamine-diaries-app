@@ -39,9 +39,26 @@ SETUP_ENDPOINTS = {"garmin_login", "garmin_mfa", "garmin_status", "sync_status",
 
 
 # vom Handy aus gesperrt: Passwort, Sicherung, Einrichtung, Handy-Zugang selbst
-PHONE_BLOCKED = {"phone_settings", "restart_app", "tailscale_start"}
+PHONE_BLOCKED = {"phone_settings", "restart_app", "tailscale_start", "feedback_mail"}
 # Desktop-App: Zeitstempel des Programms beim Start + Neustart-Funktion (von desktop.py gesetzt)
 APP_STATE = {"exe_mtime": None, "restart": None}
+
+
+FEEDBACK_MAIL = "theresa-angl@outlook.de"
+
+
+def feedback_mailto():
+    """mailto-Link fürs Feedback: Betreff + App-Version und System, sonst nichts (keine Tagebuch-Daten)."""
+    import platform
+    from urllib.parse import quote
+    if sys.platform == "darwin":
+        system = f"Mac ({'Apple-Chip' if platform.machine() == 'arm64' else 'Intel'}), macOS {platform.mac_ver()[0]}"
+    elif sys.platform == "win32":
+        system = f"Windows {platform.release()}"
+    else:
+        system = platform.platform()
+    body = f"\n\n\n---\nDopamine Diaries {paths.APP_VERSION} · {system}\n"
+    return f"mailto:{FEEDBACK_MAIL}?subject={quote('Feedback Dopamine Diaries')}&body={quote(body)}"
 
 
 def update_ready():
@@ -131,6 +148,8 @@ def inject():
         "on_phone": bool(request.environ.get(phone.ENV_FLAG)),
         "update_ready": not request.environ.get(phone.ENV_FLAG) and update_ready(),
         "ts_problem": tailscale_reminder(con),
+        "app_version": paths.APP_VERSION,
+        "feedback_mail": FEEDBACK_MAIL,
     }
 
 
@@ -847,6 +866,14 @@ def phone_settings():
     return render_template("phone_settings.html", msg=msg, error=error, ts=ts, port=phone.PORT, qr=qr,
                            on=phone.enabled(con), has_pw=phone.has_password(con), running=phone.running(),
                            allowed=PHONE_STATE["allowed"], min_pw=phone.MIN_PW, mac=sys.platform == "darwin")
+
+
+@app.route("/feedback/mail", methods=["POST"])
+def feedback_mail():
+    """Desktop-Fenster: das Mailprogramm über das System öffnen (mailto-Links öffnet pywebview nicht zuverlässig)."""
+    import webbrowser
+    ok = webbrowser.open(feedback_mailto())
+    return jsonify(ok=bool(ok))
 
 
 @app.route("/einstellungen/handy/tailscale-starten", methods=["POST"])

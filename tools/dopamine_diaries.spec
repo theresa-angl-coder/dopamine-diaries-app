@@ -6,7 +6,8 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 ROOT = Path(SPECPATH).parent
 NAME = "Dopamine Diaries"
-VERSION = "0.5.0"
+import re
+VERSION = re.search(r'APP_VERSION = "([^"]+)"', (ROOT / "paths.py").read_text(encoding="utf-8")).group(1)
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 # Mac: arm64 (Apple-Chip, ab macOS 11) oder x86_64 (Intel, ab macOS 10.15) – setzt tools/build_mac.sh

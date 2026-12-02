@@ -24,6 +24,7 @@
   <a href="{{ url_for('report') }}" class="{{ 'active' if ep=='report' }}">Arztbericht</a>
   <a href="{{ url_for('settings') }}" class="{{ 'active' if ep=='settings' }}">Einstellungen</a>
   <span class="spacer"></span>
+  <a href="{{ url_for('settings') }}#feedback" class="meta">Feedback</a>
   {% if demo %}<span class="meta"><b>DEMO-DATEN</b></span>{% endif %}
   {% if on_phone %}<form method="post" action="{{ url_for('phone_logout') }}" style="margin:0"><button class="linklike meta" style="background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit">Abmelden</button></form>{% endif %}
 </nav></div>

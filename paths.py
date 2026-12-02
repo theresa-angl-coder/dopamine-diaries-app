@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Dopamine Diaries"
+APP_VERSION = "0.5.1"   # einzige Stelle für die Versionsnummer (Bauplan + Windows-Workflow lesen sie hier)
 CODE_DIR = Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", CODE_DIR))
 
