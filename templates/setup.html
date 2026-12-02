@@ -17,7 +17,6 @@
   <h2 style="margin-top:0">Wie heißt du?</h2>
   <form method="post" class="settings-form" style="margin-top:0"><input type="hidden" name="action" value="set_name">
     <label>Name<input type="text" name="patient_name" value="{{ patient_name }}" maxlength="80" autocomplete="name" autofocus></label>
-    <p class="muted small" style="width:100%; margin:0">Steht oben im Arztbericht.</p>
     <button class="btn">Weiter</button>
   </form>
   <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>

@@ -111,7 +111,7 @@ Seitentest (auch mit verschlüsselter Datenbank; nutzt einen Temp-Ordner und ein
 
 Beim ersten Start führt ein Assistent durch fünf Schritte (alles später unter **Einstellungen** änderbar):
 
-1. **Name:** steht oben im Arztbericht.
+1. **Name**
 2. **Medikament:** aus der Liste (Elvanse, Medikinet retard, Ritalin LA, Concerta, Kinecteen,
    Methylphenidat unretardiert, Strattera, Intuniv) oder „Anderes …“; auch mehrere gleichzeitig.
 3. **Wirkungen und Nebenwirkungen:** Vorschlag passend zum Wirkstoff, abwählen oder eigene hinzufügen.

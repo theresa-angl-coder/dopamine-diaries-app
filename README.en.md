@@ -71,7 +71,7 @@ delete that folder to remove it. Backups: **Einstellungen → Sicherung** (Setti
 
 A five-step assistant runs on first launch (everything can be changed later in the settings):
 
-1. **Name:** shown at the top of the doctor’s report.
+1. **Name**
 2. **Medication:** from the list or “other”, with dose and start date.
 3. **Effects and side effects:** suggestions matching the substance; remove or add your own.
 4. **Smartwatch:** Garmin (log in inside the app), another watch (intervals.icu or file import: Apple Health export, FIT files
