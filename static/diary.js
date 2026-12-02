@@ -159,6 +159,10 @@
         <label>Periode</label>
         <div><label><input type="checkbox" name="menses" ${v('menses') ? 'checked' : ''}> ja</label></div>
       </div>` : ''}
+      ${data.track_weight ? `<div class="row" style="grid-template-columns: 210px 1fr">
+        <label>Gewicht</label>
+        <div><input type="number" name="weight_kg" min="20" max="400" step="0.1" inputmode="decimal" value="${v('weight_kg') ?? ''}" placeholder="kg" style="width:100px"> kg</div>
+      </div>` : ''}
 
       </section><section class="part"><h2>Einflüsse</h2>
       ${chips('caffeine', 'Koffein (Tassen)', [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4+']], v('caffeine'))}
@@ -226,6 +230,7 @@
                 focus_hours: fd.get('focus_hours') || null, project_hours: fd.get('project_hours') || null, sick: fd.get('sick') ? 1 : 0, bad_night: fd.get('bad_night') ? 1 : 0,
                 notes: fd.get('notes') || '', feedback: {} };
     if (data.track_cycle) d.menses = fd.get('menses') ? 1 : 0;
+    if (data.track_weight) d.weight_kg = fd.get('weight_kg') || null;
     const xm = document.querySelectorAll('.xmed');
     if (xm.length) d.extra_meds = Object.fromEntries([...xm].map((el, i) =>
       [el.dataset.name, { taken: fd.get('xm_taken_' + i) ? 1 : 0, time: fd.get('xm_time_' + i) || null }]));

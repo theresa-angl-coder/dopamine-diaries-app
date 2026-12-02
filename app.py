@@ -242,10 +242,21 @@ def _clean_entry(con, d):
                                      for k, v in (d.get("extra_meds") or {}).items()}) if d.get("extra_meds") else None,
            "menses": 1 if d.get("menses") else 0,
            "notes": (d.get("notes") or "").strip() or None}
+    if "weight_kg" in d:   # nur wenn Gewicht abgefragt wird; sonst alten Wert behalten
+        row["weight_kg"] = _weight(d.get("weight_kg"))
     for key in db.question_keys(con) + DIARY_EXTRA_INT:
         if key in d:   # nur übermittelte Fragen ändern; gelöschte Fragen behalten ihre alten Werte
             row[key] = _int(d.get(key))
     return row
+
+
+def _weight(v):
+    """kg mit Komma oder Punkt; unplausible Werte werden verworfen."""
+    try:
+        kg = round(float(str(v).replace(",", ".")), 1)
+    except (TypeError, ValueError):
+        return None
+    return kg if 20 <= kg <= 400 else None
 
 
 def _save_activity(con, a):
@@ -320,7 +331,7 @@ def api_diary():
         "entries": entries, "activities": acts, "meds": med_rows, "garmin": garmin,
         "questions": [{k: q[k] for k in ("key", "label", "kind", "scale", "hint_lo", "hint_hi", "note")}
                       for q in db.questions(con)],
-        "project_name": db.project_name(con), "track_cycle": db.track_cycle(con),
+        "project_name": db.project_name(con), "track_cycle": db.track_cycle(con), "track_weight": db.track_weight(con),
         "sport_labels": {k: v for k, v in db.SPORT_LABELS.items() if k != "nicht zählen"},
     })
 
@@ -393,6 +404,7 @@ def settings():
             db.set_setting(con, "patient_name", request.form.get("patient_name", ""))
             db.set_setting(con, "project_name", (request.form.get("project_name") or "").strip()[:40])
             db.set_setting(con, "track_cycle", "1" if request.form.get("track_cycle") else "0")
+            db.set_setting(con, "track_weight", "1" if request.form.get("track_weight") else "0")
             if request.form.get("watch") in ("garmin", "other", "none"):
                 db.set_setting(con, "watch", request.form["watch"])
         db.sync_med_phases(con)
@@ -416,7 +428,7 @@ def settings():
     return render_template("settings.html", meds=med_rows, active_ids=active_ids, sport_types=sport_types,
                            presets=meds.PRESETS, classes=meds.CLASSES, units=meds.UNITS, med_info=db.med_info(con),
                            questions=db.questions(con, active=None), kinds=db.KINDS,
-                           project_name=db.get_setting(con, "project_name", ""), track_cycle=db.track_cycle(con),
+                           project_name=db.get_setting(con, "project_name", ""), track_cycle=db.track_cycle(con), track_weight=db.track_weight(con),
                            sport_categories=db.SPORT_CATEGORIES, sport_labels=db.SPORT_LABELS, dose_label=db.dose_label,
                            garmin_connected=garmin_sync.is_connected(),
                            garmin_name=db.get_setting(con, "garmin_name", ""),

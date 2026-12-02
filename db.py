@@ -99,7 +99,7 @@ MIGRATIONS = {
               ("tummy", "INTEGER"), ("project_hours", "REAL"), ("tingly_head", "INTEGER"),
               ("hands", "INTEGER"), ("menses", "INTEGER"), ("rebound", "INTEGER"),
               ("extra_meds", "TEXT"),
-              ("bad_night", "INTEGER DEFAULT 0")],   # schlechte Nacht: Tag zählt in den Zyklus-Graphen nicht   # JSON {Präparat: {"taken": 0/1, "time": "HH:MM"}} für weitere Medikamente
+              ("bad_night", "INTEGER DEFAULT 0"), ("weight_kg", "REAL")],   # schlechte Nacht: Tag zählt in den Zyklus-Graphen nicht   # JSON {Präparat: {"taken": 0/1, "time": "HH:MM"}} für weitere Medikamente
     "daily": [("stress_rest_s", "REAL"), ("stress_low_s", "REAL"), ("stress_med_s", "REAL"),
               ("stress_high_s", "REAL"), ("stress_act_s", "REAL"), ("bb_sleep_charge", "REAL"), ("bb_wake", "REAL"),
               ("hrv_sdnn", "REAL")],   # HRV als SDNN (Apple Health) – nicht mit RMSSD (Garmin, hrv_night) mischen
@@ -324,6 +324,10 @@ def project_name(con):
 
 def track_cycle(con):
     return get_setting(con, "track_cycle", "0") == "1"
+
+
+def track_weight(con):
+    return get_setting(con, "track_weight", "0") == "1"
 
 
 SPORT_CATEGORIES = ["Cardio", "Kraft", "Abenteuer", "nicht zählen"]

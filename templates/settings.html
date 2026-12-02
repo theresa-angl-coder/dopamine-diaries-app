@@ -279,6 +279,7 @@
       <select name="watch">{% for v, t in [('garmin', 'Garmin'), ('other', 'andere Uhr (intervals.icu oder Datei-Import)'), ('none', 'ohne Uhr')] %}
         <option value="{{ v }}" {{ 'selected' if watch == v }}>{{ t }}</option>{% endfor %}</select></label>
     <label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" name="track_cycle" value="1" style="min-width:0; width:auto" {{ 'checked' if track_cycle }}> Periode mittracken (Zyklus-Graphen)</label>
+<label style="display:flex; align-items:center; gap:8px; font-size:14px"><input type="checkbox" name="track_weight" value="1" style="min-width:0; width:auto" {{ 'checked' if track_weight }}> Gewicht im Tagebuch abfragen (kg)</label>
     <button class="btn">Speichern</button>
   </form>
 </div>

@@ -150,6 +150,7 @@ def wizard(step):
             return redirect(url_for("setup.wizard", step=5))
         elif step == 5:
             db.set_setting(con, "track_cycle", "1" if f.get("track_cycle") else "0")
+            db.set_setting(con, "track_weight", "1" if f.get("track_weight") else "0")
             db.set_setting(con, "project_name", (f.get("project_name") or "").strip()[:40])
             db.set_setting(con, "patient_name", (f.get("patient_name") or "").strip()[:80])
             db.set_setting(con, "setup_done", "1")
@@ -169,7 +170,7 @@ def _ctx(con):
         "custom": [q for q in db.questions(con) if q["custom"]],
         "watch": db.get_setting(con, "watch", "garmin" if garmin_sync.is_connected() else ""),
         "garmin_connected": garmin_sync.is_connected(), "garmin_name": db.get_setting(con, "garmin_name", ""),
-        "track_cycle": db.track_cycle(con), "project_name": db.get_setting(con, "project_name", ""),
+        "track_cycle": db.track_cycle(con), "track_weight": db.track_weight(con), "project_name": db.get_setting(con, "project_name", ""),
         "patient_name": db.get_setting(con, "patient_name", ""), "has_old": bool(secure.old_versions()),
     }
 

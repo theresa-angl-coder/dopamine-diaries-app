@@ -465,16 +465,33 @@ function workHoursChart(el, { S, meds, project = 'Projekt', cycle = null }) {
   // Kachel ist gelb: Progesteron daher grau statt gelb, Östrogen kräftiger als im Zyklus-Graph
   if (hasCyc) ds.push(schema('Östrogen (Schema)', oestSchema, hexA(PAL.cyan, .5)),
                       schema('Progesteron (Schema)', progSchema, hexA(T.fg, .13)));
+  // Zyklusphasen oben beschriften: zusammenhängende Tage gleicher Phase als Bereich (Periode leicht rosa)
+  const phAnn = {}, yTop = hasCyc ? Math.ceil(Math.max(0, ...tot.filter(v => v != null)) * 1.12) + 1 : null;
+  if (hasCyc) {
+    const short = { 'Follikelphase': 'Follikel', 'Lutealphase': 'Luteal', 'vor der Periode': 'vor Per.' };
+    const phOf = d => d == null ? null : ((cycle.phases || []).find(p => p.from <= d && d <= p.to) || {}).name || null;
+    const ph = cday.map(phOf);
+    let a = 0;
+    for (let i = 1; i <= ph.length; i++) {
+      if (i < ph.length && ph[i] === ph[a]) continue;
+      if (ph[a]) phAnn['cph' + a] = { type: 'box', xMin: a - .5, xMax: i - 1 + .5, yScaleID: 'y', yMin: yTop * .92, yMax: yTop,
+        backgroundColor: ph[a] === 'Periode' ? hexA(PAL.pink, .55) : hexA(T.fg, .07), borderWidth: 0, drawTime: 'beforeDatasetsDraw',
+        label: { display: (i - a) / ph.length > .07, content: short[ph[a]] || ph[a],
+                 color: T.fg, font: { size: 9, family: MONO }, position: 'center' } };
+      a = i;
+    }
+  }
   return new Chart(el, { type: 'bar',
     data: { labels: S.diary_dates.map(fmtDay), datasets: ds },
     options: opts(T, {
-      plugins: { ...HL, annotation: { annotations: medAnnotations(T, meds, S.diary_dates) },
+      plugins: { ...HL, annotation: { annotations: { ...phAnn, ...medAnnotations(T, meds, S.diary_dates) } },
                  tooltip: tip(T, { filter: c => !c.dataset._schema,
                    callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} h`,
-                     ...(hasCyc ? { footer: c => c.length && cday[c[0].dataIndex] ? `Zyklustag ${cday[c[0].dataIndex]}` : '' } : {}) } }) },
+                     ...(hasCyc ? { footer: c => { const d = c.length ? cday[c[0].dataIndex] : null, p = d && (cycle.phases || []).find(p => p.from <= d && d <= p.to);
+                       return d ? `Zyklustag ${d}` + (p ? ` · ${p.name}` : '') : ''; } } : {}) } }) },
       scales: { x: ax(T, 'x', { stacked: true, ticks: { maxTicksLimit: 8, maxRotation: 0 } }),
-                y: ax(T, 'y', { stacked: true, beginAtZero: true, title: 'Stunden' }),
-                ...(hasCyc ? { yc: { display: false, min: 0, max: 10, stacked: false } } : {}) } }) });
+                y: ax(T, 'y', { stacked: true, beginAtZero: true, title: 'Stunden', ...(hasCyc ? { max: yTop } : {}) }),
+                ...(hasCyc ? { yc: { display: false, min: 0, max: 11.5, stacked: false } } : {}) } }) });
 }
 
 // Puls eines Tages nach Uhrzeit + Ø vorher zur gleichen Uhrzeit + Einnahme + Sport  (Stil „Line“)
