@@ -37,7 +37,7 @@
   {%- if g.id == 'day' -%}
     {% if profile.has_data %}{{ box('day') }}{% else %}<p class="muted small" style="margin:0">Keine Pulsdaten für diesen Tag.</p>{% endif %}
   {%- elif g.id in ('sun', 'srose') -%}<div class="chart-box" id="g_{{ g.id }}"></div>
-  {%- elif g.id == 'radar' -%}<div class="chart-box radar-box"><canvas id="g_radar"></canvas></div>
+  {%- elif g.id in ('radar', 'siderad') -%}<div class="chart-box radar-box"><canvas id="g_{{ g.id }}"></canvas></div>
   {%- elif g.id == 'cal' -%}<div id="g_cal"></div>
   {%- elif g.id == 'heat' -%}<div class="heat-wrap"><table class="heat">
     <tr><th></th>{% for d in grid.dates %}<th class="num">{{ 'heute' if loop.last and d == today else d[8:10] ~ '.' ~ d[5:7] ~ '.' }}</th>{% endfor %}</tr>
@@ -93,6 +93,7 @@
     <div class="legend"><span class="li"><span class="sw k-h1"></span>1–3</span>
       <span class="li"><span class="sw k-h2"></span>4–6</span> <span class="li"><span class="sw k-h3"></span>7–10</span></div></div>
   <div data-t="sidefan"><p>Linie = Ø aller Nebenwirkungen, Fächer = Spanne.</p></div>
+  <div data-t="siderad"><p>Ø Stärke je Nebenwirkung pro Woche seit Start (0–10). Außen = stärker. Kräftige Fläche = neueste Woche, Linien = Wochen davor.</p></div>
   <div data-t="dfan"><p>Ø je Fragengruppe pro Tag (geglättet über 3 Tage), 0–10. Wirkung und Befinden: höher = besser. Nebenwirkungen: höher = stärker.</p></div>
   <div data-t="pair"><p>Ø Puls beim Sport, {{ BL }} vs. {{ ML }}.</p></div>
   <div data-t="work"><p>Stunden konzentriert drangeblieben, davon für {{ 'das Projekt' if a.project_name == 'Projekt' else a.project_name }}.</p><p class="muted" id="g-work-sum"></p></div>

@@ -1021,6 +1021,55 @@ function weekRadarChart(el, A, medName = 'Medikament') {
                  callback: v => v === 100 ? 'wie üblich' : (v % 20 === 0 ? (v > 100 ? '+' : '−') + Math.abs(v - 100) + ' %' : '') } } } }) });
 }
 
+// Nebenwirkungen je Woche als Radar: eine Achse je Nebenwirkung (Ø Stärke 0–10, außen = stärker),
+// eine Fläche je Woche seit Start (neueste kräftig, ältere als immer blassere Linien), Karo = vor dem Medikament.
+const SIDE_RADAR_WEEKS = 4;
+function sideWeekRadar(el, A, baseLabel = 'vorher') {
+  const T = theme(el), S = A.series || {};
+  const rows = (A.symptom_table || []).filter(r => r.kind === 'side');
+  if (rows.length < 3) { el.parentElement.innerHTML = '<p class="muted" style="margin:0">Braucht mindestens 3 Nebenwirkungs-Fragen.</p>'; return null; }
+  const n = Math.max(...rows.map(r => r.weeks.length));
+  const wk = [];   // Wochen mit mindestens einem Eintrag, neueste zuerst
+  for (let w = n - 1; w >= 0 && wk.length < SIDE_RADAR_WEEKS; w--) if (rows.some(r => r.weeks[w])) wk.push(w);
+  if (!wk.length) { el.parentElement.innerHTML = '<p class="muted" style="margin:0">Seit Start noch keine Nebenwirkungen eingetragen.</p>'; return null; }
+  const range = w => { const a = addDays(A.start, w * 7); let b = addDays(a, 6); const t = new Date().toISOString().slice(0, 10);
+    if (b > t) b = t; return `${+a.slice(8)}.${a.slice(5, 7) === b.slice(5, 7) ? '' : +a.slice(5, 7) + '.'}–${dm(b)}`; };
+  const wname = (w, i) => i === 0 && w === n - 1 ? `diese Woche (${range(w)})` : `Woche ${w + 1} (${range(w)})`;
+  // vorher: Ø aller Tagebuch-Tage vor Start
+  const dd = S.diary_dates || [], pre = dd.map((d, i) => i).filter(i => A.start && dd[i] < A.start);
+  const base = rows.map(r => { const v = pre.map(i => (S['d_' + r.key] || [])[i]).filter(x => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; });
+  const hasBase = base.filter(v => v != null).length >= 3;
+  const val = (r, w) => r.weeks[w] ? Math.round(r.weeks[w].mean * 10) / 10 : null;
+  const fade = [1, .7, .45, .25];
+  const ds = wk.map((w, i) => i === 0
+    ? { label: wname(w, i), data: rows.map(r => val(r, w)), backgroundColor: hexA(T.main, .8), borderColor: PAL.black, borderWidth: 2,
+        pointBackgroundColor: PAL.black, pointRadius: 3.5, pointHoverRadius: 6, spanGaps: true, order: 0, _w: w }
+    : { label: wname(w, i), data: rows.map(r => val(r, w)), backgroundColor: 'transparent', borderColor: hexA(PAL.black, fade[i]),
+        borderWidth: 1.5, borderDash: i > 1 ? [5, 4] : [], legendKind: i > 1 ? 'dash' : 'line', pointRadius: 2,
+        pointBackgroundColor: hexA(PAL.black, fade[i]), pointHoverRadius: 5, spanGaps: true, order: i, _w: w });
+  if (hasBase) ds.push({ label: baseLabel, data: base.map(v => v == null ? null : Math.round(v * 10) / 10),
+    backgroundColor: karo('rgba(0,0,0,0)', hexA(T.fg, .55)), legendColor: 'transparent', borderColor: T.fg, borderWidth: 1,
+    pointRadius: 0, spanGaps: true, order: 9 });
+  const narrow = (el.parentElement.clientWidth || 600) < 520;
+  const wrap = l => { if (l.length <= 16) return [l];   // lange Namen auf zwei Zeilen statt abschneiden
+    const cut = [...l.matchAll(/[ \/-]/g)].map(m => m.index).sort((a, b) => Math.abs(a - l.length / 2) - Math.abs(b - l.length / 2))[0];
+    return cut == null ? [l] : [l.slice(0, cut + (l[cut] === ' ' ? 0 : 1)).trim(), l.slice(cut + 1).trim()]; };
+  const cur = ds[0].data;
+  const hi = Math.max(4, ...ds.flatMap(d => d.data).filter(v => v != null));
+  const f = v => v == null ? '–' : v.toFixed(1).replace('.', ',');
+  return new Chart(el, { type: 'radar',
+    data: { labels: rows.map((r, i) => [...wrap(r.label), narrow ? f(cur[i]) : `Ø ${f(cur[i])}`]), datasets: ds },
+    options: opts(T, {
+      plugins: { ...HL, tooltip: tip(T, { callbacks: {
+        title: c => rows[c[0].dataIndex].label,
+        label: c => `${c.dataset.label}: ${f(c.raw)}${c.dataset._w != null && rows[c.dataIndex].weeks[c.dataset._w] ? ` (${rows[c.dataIndex].weeks[c.dataset._w].n} Tage)` : ''}` } }) },
+      scales: { r: { min: 0, max: Math.min(10, Math.ceil(hi / 2) * 2),
+        angleLines: { color: hexA(T.fg, .35) }, grid: { color: hexA(T.fg, .25) },
+        pointLabels: { color: T.fg, font: { family: MONO, size: narrow ? 9.5 : 11 }, padding: narrow ? 4 : 10 },
+        ticks: { color: T.fg, backdropColor: 'transparent', stepSize: 2, font: { family: MONO, size: 9 } } } } }) });
+}
+
 // Einnahmezeit → Schlafwert der Nacht danach als Punktwolke (Garmin-Schlaf trägt das Datum des Aufwachens, also Tag + 1)
 function intakeSleepScatter(el, A, baseScore) {
   const T = theme(el), S = A.series;
