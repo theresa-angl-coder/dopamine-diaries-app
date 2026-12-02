@@ -43,8 +43,8 @@ GRAPHS = [
 BY_ID = {g[0]: g for g in GRAPHS}
 
 # Voreinstellung: diese stehen oben (in dieser Reihenfolge), alles andere unter dem Pfeil
-TOP_WATCH = ["flags", "heart", "curve", "sleepw", "dfan"]
-TOP_NO_WATCH = ["flags", "dfan", "cal", "sleepq", "work"]
+TOP_WATCH = ["flags", "heart", "curve", "sleepw", "dfan", "siderad"]
+TOP_NO_WATCH = ["flags", "dfan", "siderad", "cal", "sleepq", "work"]
 
 MIN_DIARY_DAYS = 3
 NO_GARMIN_STRESS = "Stresswerte liefern nur Garmin-Uhren"
