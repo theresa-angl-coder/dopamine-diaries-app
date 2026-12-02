@@ -59,6 +59,12 @@ function initGraphs(A, P, MN) {
     if (e) e.textContent = `Letzte 7 Tage: ${t} h konzentriert drangeblieben, davon ${m} h ${A.project_name}.`;
   });
 
+  safe('g_weight', el => {
+    weightWeeksChart(el, A.weight, A.meds);
+    const W = A.weight, e = txt('weight', '#g-weight-sum'), f = v => String(v).replace('.', ',').replace('-', '−');
+    if (e && W) e.textContent = `Jetzt Ø ${f(W.now)} kg (Woche ab ${W.now_label}) · ggü. ${W.ref_label}: ${W.change > 0 ? '+' : ''}${f(W.change)} kg (${W.pct > 0 ? '+' : ''}${f(W.pct)} %)`;
+  });
+
   // 14-Tage-Raster: älteste Tage ausblenden, bis die Tabelle ohne Scrollen passt (heute bleibt rechts)
   function fitHeat() {
     document.querySelectorAll('.heat-wrap').forEach(wrap => {

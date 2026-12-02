@@ -787,6 +787,55 @@ function weekBarsChart(el, row, { higherBad, dec = 0 }) {
                 y: ax(T, 'y', { min: Math.floor(lo - pad), max: Math.ceil(hi + pad), title: row.unit }) } }) });
 }
 
+// Gewicht: Ø pro Kalenderwoche als Balken (Wert darüber), Strichlinie = Vergleich (Ø vorher mit Karo-Band ± 1 SD,
+// sonst erste Woche). Darunter schmale Spur Appetitlosigkeit (Ø 0–10). Grau hinterlegt = Woche mit Periode.
+// Balken orange, wenn ≥ 5 % vom Vergleich abweichen.
+function weightWeeksChart(el, W, meds) {
+  if (!W) return null;
+  const T = theme(el), wk = W.weeks, f1 = v => v.toFixed(1).replace('.', ',');
+  const kg = wk.map(w => w.mean), vals = kg.filter(v => v != null);
+  const lo = Math.min(...vals, W.ref - (W.base ? W.base.sd : 0)), hi = Math.max(...vals, W.ref + (W.base ? W.base.sd : 0));
+  const yMin = Math.floor(lo - 1.5), yMax = Math.ceil(hi + 1);
+  const off = v => v != null && Math.abs(v - W.ref) / W.ref >= .05;
+  const showApp = W.has_appetite && wk.some(w => w.appetite != null);
+  const ann = medAnnotations(T, meds, wk.map(w => w.to));
+  wk.forEach((w, i) => { if (w.period) ann['per' + i] = { type: 'box', xMin: i - .5, xMax: i + .5, yScaleID: 'y', yMin, yMax,
+    backgroundColor: hexA(T.fg, .09), borderWidth: 0, drawTime: 'beforeDatasetsDraw' }; });
+  if (W.base && W.base.sd) ann.band = { type: 'box', yScaleID: 'y', yMin: W.ref - W.base.sd, yMax: W.ref + W.base.sd,
+    backgroundColor: karo(T.band, hexA(T.fg, .18), 8), borderWidth: 0, drawTime: 'beforeDatasetsDraw' };
+  ann.ref = { type: 'line', yScaleID: 'y', yMin: W.ref, yMax: W.ref, borderColor: T.fg, borderWidth: 1.5, borderDash: [5, 4],
+    drawTime: 'beforeDatasetsDraw' };
+  const ds = [{ label: 'Ø Gewicht', data: kg, yAxisID: 'y', maxBarThickness: 48,
+                backgroundColor: kg.map(v => off(v) ? T.warn : T.main), _u: 'kg' },
+              { type: 'line', label: W.ref_label, data: [], borderColor: T.fg, borderDash: [5, 4] }];
+  if (W.base && W.base.sd) ds.push({ label: 'üblich vorher (± 1 SD)', data: [], legendColor: karo(T.band, hexA(T.fg, .45)), backgroundColor: T.band });
+  if (vals.some(off)) ds.push({ label: '≥ 5 % Abweichung', data: [], backgroundColor: T.warn });
+  if (showApp) ds.push({ label: 'Appetitlosigkeit (0–10)', data: wk.map(w => w.appetite), yAxisID: 'ya', backgroundColor: T.alt,
+                         maxBarThickness: 48, _u: '/10' });
+  if (W.has_period) ds.push({ label: 'Woche mit Periode', data: [], backgroundColor: hexA(T.fg, .12) });
+  return new Chart(el, { type: 'bar',
+    data: { labels: wk.map(w => w.label), datasets: ds },
+    plugins: [{ id: 'kgval', afterDatasetsDraw(ch) {
+      const ctx = ch.ctx; ctx.save(); ctx.fillStyle = T.fg; ctx.strokeStyle = T.bg; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+      ctx.font = `500 10.5px ${MONO}`; ctx.textAlign = 'center';
+      ch.getDatasetMeta(0).data.forEach((bar, i) => { if (kg[i] == null) return; const t = f1(kg[i]);
+        ctx.strokeText(t, bar.x, bar.y - 6); ctx.fillText(t, bar.x, bar.y - 6); });
+      ctx.restore(); } }],
+    options: opts(T, { layout: { padding: { top: 16 } }, interaction: { mode: 'index', intersect: false }, datasets: { bar: { grouped: false } },
+      plugins: { ...HL, annotation: { annotations: ann },
+        tooltip: tip(T, { filter: c => c.parsed.y != null && c.dataset._u, callbacks: {
+          title: c => 'Woche ab ' + wk[c[0].dataIndex].label,
+          label: c => { const w = wk[c.dataIndex];
+            return c.dataset._u === 'kg' ? `Ø ${f1(w.mean)} kg · ${w.n} ${w.n === 1 ? 'Messung' : 'Messungen'}${w.n > 1 ? ` (${f1(w.min)}–${f1(w.max)})` : ''}`
+                                         : `Appetitlosigkeit Ø ${f1(w.appetite)}/10`; },
+          footer: c => c.length && wk[c[0].dataIndex].period ? 'Periode in dieser Woche' : '' } }) },
+      // gestapelte Achsen: die zuerst genannte liegt unten → Appetit-Spur unter dem Gewicht
+      scales: { x: ax(T, 'x', { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }),
+                ...(showApp ? { ya: ax(T, 'y', { min: 0, max: 10, stack: 'w', stackWeight: 1, offset: true,
+                                                  ticks: { stepSize: 10 }, title: 'Appetit' }) } : {}),
+                y: ax(T, 'y', { min: yMin, max: yMax, title: 'kg', stack: 'w', stackWeight: showApp ? 4 : 1, offset: true }) } }) });
+}
+
 // Gridplot-Kalender: ein Kästchen pro Tag seit Start, Zeile = Woche seit Start.
 // Farbe = stärkste Nebenwirkung des Tages (gleiche Stufen wie die 14-Tage-Tabelle: 0 · 1–3 · 4–6 · 7–10).
 // Markierungen: nur Umriss = kein Eintrag, Schrägstrich = nicht eingenommen, Punkt = auffälliger Tag,

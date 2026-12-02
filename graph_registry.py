@@ -38,6 +38,7 @@ GRAPHS = [
     ("pair", "Sport: Puls vorher vs. seit", "white", ("watch", "sport")),
     ("scycle", "Sport im Zyklus", "white", ("cycle", "watch", "sport")),
     ("work", "Stunden konzentriert drangeblieben", "yellow", ("work",)),
+    ("weight", "Gewicht pro Woche", "white", ("weight",)),
 ]
 BY_ID = {g[0]: g for g in GRAPHS}
 
@@ -144,6 +145,11 @@ def reasons(con, a, profile=None):
         elif need == "sport":
             if not a.get("sport_cats"):
                 return "noch zu wenige Sporteinheiten mit Puls"
+        elif need == "weight":
+            if not db.track_weight(con):
+                return "Gewicht-Abfrage ist aus (Einstellungen)"
+            if not a.get("weight") or a["weight"]["n"] < 2:
+                return "noch zu wenige Tage mit Gewicht"
         elif need == "work":
             if not any(v is not None for v in S.get("d_focus_hours") or []):
                 return "noch keine Stunden im Tagebuch"

@@ -97,6 +97,7 @@
   <div data-t="dfan"><p>Ø je Fragengruppe pro Tag (geglättet über 3 Tage), 0–10. Wirkung und Befinden: höher = besser. Nebenwirkungen: höher = stärker.</p></div>
   <div data-t="pair"><p>Ø Puls beim Sport, {{ BL }} vs. {{ ML }}.</p></div>
   <div data-t="work"><p>Stunden konzentriert drangeblieben, davon für {{ 'das Projekt' if a.project_name == 'Projekt' else a.project_name }}.{% if a.cycle %} Flächen dahinter: Hormone im Zyklus, nur als Schema.{% endif %}</p><p class="muted" id="g-work-sum"></p></div>
+  <div data-t="weight"><p>Ø Gewicht pro Woche – einzelne Tage schwanken durch Wasser und Essen.{% if a.weight %} Strichlinie: Vergleich mit {{ a.weight.ref_label|replace('Ø vorher', 'Ø vorher.')|replace('Woche ab', 'der Woche ab') }}{% if a.weight.has_appetite %} Unten: Appetitlosigkeit laut Tagebuch (0–10).{% endif %}{% if a.weight.has_period %} Grau = Woche mit Periode, dann oft 1–2 kg mehr Wasser.{% endif %}{% endif %}</p><p class="muted" id="g-weight-sum"></p></div>
 </template>
 
 <dialog class="gt-dlg" id="gt-dlg">

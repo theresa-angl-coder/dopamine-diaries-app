@@ -99,7 +99,9 @@ while d <= today:
             "sleep_problems": se(4), "tingly_head": se(2), "mood": random.randint(5, 8),
             "focus": random.randint(6, 9), "energy": random.randint(4, 8),
             "caffeine": random.randint(0, 3), "alcohol": 0, "training": 2 if d.weekday() in (1, 3, 5) else 0,
-            "notes": "Herzrasen beim Treppensteigen, ca. 11 Uhr" if k == 15 else None})
+            "notes": "Herzrasen beim Treppensteigen, ca. 11 Uhr" if k == 15 else None,
+            "weight_kg": round(64.2 - k * 0.06 + (0.9 if 16 <= k <= 22 else 0) + random.gauss(0, .35), 1)
+                         if random.random() < .6 else None})
         for aid in (day, day + "k", day + "h"):
             if con.execute("SELECT 1 FROM activities WHERE id=?", (aid,)).fetchone():
                 db.upsert(con, "activity_feedback", {"activity_id": aid, "rpe": random.randint(4, 8),
@@ -110,5 +112,6 @@ db.set_setting(con, "last_sync", "Demo")
 db.set_setting(con, "patient_name", "Demo-Person")
 db.set_setting(con, "project_name", "Projekt")
 db.set_setting(con, "track_cycle", "1")
+db.set_setting(con, "track_weight", "1")
 con.commit()
 print("Demo-Daten erzeugt:", db.DB_PATH)

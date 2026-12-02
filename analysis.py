@@ -585,8 +585,53 @@ def analyse(con):
     if cyc:
         result["cycle"], day_bin, phases = cyc
         result["sport_cycle"] = cycle.sport_form(con, acts, daily, day_bin, phases)
+    result["weight"] = weight_weeks(con, diary, result["med_start"]) if db.track_weight(con) else None
     result["flags"] = compute_flags(con, result)
     return result
+
+
+def weight_weeks(con, diary, med_start, max_weeks=26):
+    """Gewicht als Ø pro Kalenderwoche (Mo–So), dazu Appetitlosigkeit (Ø 0–10) und Wochen mit Periode.
+    Vergleich: Ø vor dem Medikament (falls es Werte davor gibt), sonst die erste Woche mit Gewicht."""
+    days = {d: e["weight_kg"] for d, e in diary.items() if e.get("weight_kg")}
+    if not days:
+        return None
+    today = date.today()
+    monday = lambda d: d - timedelta(days=d.weekday())
+    first = max(monday(_d(min(days))), monday(today) - timedelta(weeks=max_weeks - 1))
+    app_on = db.has_question(con, "appetite_loss")
+    per_days = set()
+    if db.track_cycle(con):
+        for p in con.execute("SELECT start, end FROM periods"):
+            d, e = _d(p["start"]), _d(p["end"] or p["start"])
+            while d <= e:
+                per_days.add(d.isoformat()); d += timedelta(days=1)
+        per_days |= {d for d, e in diary.items() if e.get("menses")}
+    weeks, wk = [], first
+    while wk <= today:
+        span = [(wk + timedelta(days=i)).isoformat() for i in range(7)]
+        kg = [days[d] for d in span if d in days]
+        app = [diary[d]["appetite_loss"] for d in span if d in diary and diary[d].get("appetite_loss") is not None]
+        weeks.append({"from": span[0], "to": span[-1], "label": wk.strftime("%d.%m."),
+                      "mean": round(mean(kg), 1) if kg else None, "n": len(kg), "min": min(kg) if kg else None,
+                      "max": max(kg) if kg else None, "appetite": round(mean(app), 1) if app else None,
+                      "period": any(d in per_days for d in span)})
+        wk += timedelta(weeks=1)
+    pre = [v for d, v in days.items() if med_start and d < med_start]
+    base = stats(pre) if len(pre) >= 3 else None
+    filled = [w for w in weeks if w["mean"] is not None]
+    if base:
+        ref, ref_label = base["mean"], "Ø vorher"
+    else:
+        ref, ref_label = filled[0]["mean"], "Woche ab " + filled[0]["label"]
+    now = filled[-1]
+    change = round(now["mean"] - ref, 1)
+    pct = round(change / ref * 100, 1) if ref else 0
+    # erst ab zwei Wochen Abstand zum Vergleich aussagekräftig
+    enough = bool(base) or len(filled) >= 3
+    return {"weeks": weeks, "base": base, "ref": round(ref, 1), "ref_label": ref_label, "now": now["mean"],
+            "now_label": now["label"], "change": change, "pct": pct, "enough": enough, "has_appetite": app_on,
+            "has_period": bool(per_days), "n": len(days)}
 
 
 def day_profile(con, a, day):
@@ -720,6 +765,11 @@ def compute_flags(con, a):
         b, m = c["base"].get("recovery"), c["med"].get("recovery")
         if b is not None and m is not None and m - b >= 5:
             add("warn", f"Erholung nach Sport ({a['sport_labels'][c['cat']].split(' ')[0]})", f"{b:+.0f} → {m:+.0f} bpm")
+
+    w = a.get("weight")
+    if w and w["enough"] and abs(w["pct"]) >= 5:
+        txt = f"{w['ref']:.1f} → {w['now']:.1f} kg ({w['pct']:+.1f} %)".replace(".", ",").replace("-", "−")
+        add("alert" if w["pct"] <= -10 else "warn", "Gewicht gesunken" if w["pct"] < 0 else "Gewicht gestiegen", txt)
 
     # Gleiches Thema = ein Zettel: Angaben untereinander, Farbe nach der ernsteren Stufe
     topic = {"Puls in Ruhe über 110": "Puls in Ruhe über 100"}

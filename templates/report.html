@@ -45,6 +45,12 @@
       {{ a.n_days }} Tage Uhrdaten, {{ a.n_diary }} Tagebucheinträge in dieser Phase{% else %}Karo = Ø der {{ a.baseline_days }} Tage vor Start ·
       {{ a.n_days }} Tage Uhrdaten, {{ a.n_diary }} Tagebucheinträge seit Start{% endif %}{% else %}{{ a.n_diary }} Tagebucheinträge seit Start{% endif %}{% if a.n_sick %} · {{ a.n_sick }} Krankheitstag(e) ausgenommen{% endif %}</span></p>
 
+  {% set W = a.weight %}{% if W and W.enough %}
+  <p><b>Gewicht</b> Ø {{ ('%.1f'|format(W.now)).replace('.', ',') }} kg (Woche ab {{ W.now_label }}) ·
+    <span{% if W.pct|abs >= 5 %} class="rep-warn"{% endif %}>{{ ('%+.1f'|format(W.change)).replace('.', ',').replace('-', '−') }} kg ({{ ('%+.1f'|format(W.pct)).replace('.', ',').replace('-', '−') }} %)</span>
+    <span class="small muted">ggü. {{ W.ref_label }} ({{ ('%.1f'|format(W.ref)).replace('.', ',') }} kg)</span></p>
+  {% endif %}
+
   {% set flags = a.flags if full else a.flags[:5] %}
   {% if flags %}
   <h2>Auffälligkeiten</h2>
