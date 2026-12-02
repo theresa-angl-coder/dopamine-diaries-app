@@ -45,6 +45,7 @@ function initGraphs(A, P, MN) {
   safe('g_cal', el => gridCalendar(el, A));
   safe('g_sidefan', el => fanChart(el, { labels: S.diary_dates, from: A.start, meds: A.meds,
     groups: [{ label: 'Nebenwirkungen', sets: A.symptom_table.filter(s => s.kind === 'side').map(s => ({ label: s.label, values: S['d_' + s.key] })) }] }));
+  safe('g_siderad', el => sideWeekRadar(el, A, MN[0]));
   const grpSets = kind => A.symptom_table.filter(s => s.kind === kind && !['focus_hours', 'adhd_symptoms'].includes(s.key)).map(s => ({ label: s.label, values: S['d_' + s.key] }));
   safe('g_dfan', el => fanChart(el, { labels: S.diary_dates, meds: A.meds, from: A.start,
     groups: [{ label: 'Wirkung', sets: grpSets('effect') }, { label: 'Nebenwirkungen', sets: grpSets('side') }, { label: 'Befinden', sets: grpSets('well') }] }));

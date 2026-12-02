@@ -33,6 +33,7 @@ GRAPHS = [
     ("cal", "Nebenwirkungen: Kalender", "cyan", ("start",)),
     ("heat", "Nebenwirkungen: letzte 14 Tage", "cyan", ("start", "diary")),
     ("sidefan", "Nebenwirkungen: Verlauf", "cyan", ("start", "diary")),
+    ("siderad", "Nebenwirkungen je Woche", "cyan", ("start", "diary")),
     ("dfan", "Tagebuch: Verlauf", "cyan", ("diary",)),
     ("pair", "Sport: Puls vorher vs. seit", "white", ("watch", "sport")),
     ("scycle", "Sport im Zyklus", "white", ("cycle", "watch", "sport")),
@@ -159,6 +160,8 @@ def reasons(con, a, profile=None):
                     + " und keine Wirkkurve hinterlegt"
             elif gid == "radar" and not a.get("table"):
                 r = "noch zu wenige Tage mit Uhrdaten"
+            elif gid == "siderad" and len([r for r in a.get("symptom_table") or [] if r["kind"] == "side"]) < 3:
+                r = "braucht mindestens 3 Nebenwirkungs-Fragen"
             elif gid == "scycle" and not ((a.get("sport_cycle") or {}).get("points")):
                 r = "noch zu wenige Sporteinheiten im Zyklus"
         if r:
