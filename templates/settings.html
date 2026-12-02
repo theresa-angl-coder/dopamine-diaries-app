@@ -290,18 +290,18 @@
 <div>
   <p style="margin-top:0">Da dieses Programm noch ein Experiment ist, freue ich mich über euer Feedback, Verbesserungsvorschläge oder Fragen.</p>
   <p><a class="btn" id="feedback-btn" href="mailto:{{ feedback_mail }}?subject=Feedback%20Dopamine%20Diaries">Feedback per Mail senden</a></p>
-  <p class="muted small" style="margin-bottom:0">Öffnet dein Mailprogramm. Mitgeschickt werden nur App-Version und System, keine Tagebuch-Daten.
-    Falls sich nichts öffnet: <b>{{ feedback_mail }}</b> · Version {{ app_version }}</p>
+  <p class="muted small" style="margin-bottom:0">Falls sich nichts öffnet: <b>{{ feedback_mail }}</b><span id="feedback-copied"></span> · Version {{ app_version }}</p>
 </div>
 </section>
-<script>
-// Desktop-Fenster: Mailprogramm über die App öffnen (pywebview öffnet mailto-Links nicht zuverlässig)
+{% if not on_phone %}<script>
+// Am Rechner: Mailprogramm über das System öffnen (pywebview öffnet mailto-Links nicht zuverlässig)
 document.getElementById('feedback-btn').addEventListener('click', function (e) {
-  if (!window.pywebview) return;
   e.preventDefault();
-  fetch('{{ url_for("feedback_mail") }}', {method: 'POST'});
+  fetch('{{ url_for("feedback_mail") }}', {method: 'POST'}).then(r => r.json()).then(s => {
+    if (s.copied) document.getElementById('feedback-copied').textContent = ' (in die Zwischenablage kopiert)';
+  }).catch(() => {});
 });
-</script>
+</script>{% endif %}
 <script>
 // Nach dem Speichern springt die Seite zu #medikament usw. – diesen Bereich aufklappen
 (function () {

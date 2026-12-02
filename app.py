@@ -883,10 +883,26 @@ def phone_settings():
 
 @app.route("/feedback/mail", methods=["POST"])
 def feedback_mail():
-    """Desktop-Fenster: das Mailprogramm über das System öffnen (mailto-Links öffnet pywebview nicht zuverlässig)."""
-    import webbrowser
-    ok = webbrowser.open(feedback_mailto())
-    return jsonify(ok=bool(ok))
+    """Desktop-Fenster: das Mailprogramm über das System öffnen (mailto-Links öffnet pywebview nicht zuverlässig).
+    Zusätzlich die Adresse in die Zwischenablage legen – ist kein Mailprogramm eingerichtet (z. B. Browser als
+    Standard ohne Webmail), passiert beim Öffnen sonst einfach nichts."""
+    import subprocess
+    url, ok, copied = feedback_mailto(), False, False
+    try:
+        if sys.platform == "darwin":
+            ok = subprocess.run(["open", url], timeout=10).returncode == 0
+            copied = subprocess.run(["pbcopy"], input=FEEDBACK_MAIL.encode(), timeout=5).returncode == 0
+        elif sys.platform == "win32":
+            os.startfile(url)   # noqa: S606 – nur mailto an feste Adresse
+            ok = True
+            copied = subprocess.run(["clip"], input=FEEDBACK_MAIL.encode("utf-16-le"), timeout=5,
+                                    creationflags=0x08000000).returncode == 0
+        else:
+            import webbrowser
+            ok = webbrowser.open(url)
+    except Exception:
+        pass
+    return jsonify(ok=bool(ok), copied=copied)
 
 
 @app.route("/einstellungen/handy/tailscale-starten", methods=["POST"])

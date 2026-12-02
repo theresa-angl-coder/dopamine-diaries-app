@@ -58,5 +58,33 @@
 {% with fl = get_flashed_messages() %}{% if fl %}<div class="banner warn" style="margin-bottom:24px">{{ fl[0] }}</div>{% endif %}{% endwith %}
 {% block content %}{% endblock %}
 </main>
+{% if on_phone %}<div id="busy" class="busy" role="status" aria-live="polite" hidden>Geduld – es braucht kurz</div>
+<script>
+// Handy: Hinweis, wenn nach einem Tippen etwas lädt (Seitenwechsel, Formular, Speichern). Erst nach kurzer
+// Verzögerung, damit schnelle Antworten nicht flackern.
+(function () {
+  const el = document.getElementById('busy');
+  let timer = null, lastTap = 0;
+  const show = () => { clearTimeout(timer); timer = setTimeout(() => { el.hidden = false; }, 350); };
+  const hide = () => { clearTimeout(timer); el.hidden = true; };
+  document.addEventListener('pointerdown', () => { lastTap = Date.now(); }, true);
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || a.target || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search && u.hash)) return;
+    show();
+  });
+  document.addEventListener('submit', e => { if (!e.defaultPrevented) show(); });
+  window.addEventListener('pageshow', hide);
+  // Speichern usw. per fetch: nur wenn es direkt nach einem Tippen passiert (keine Hintergrund-Abfragen)
+  const f = window.fetch;
+  window.fetch = function () {
+    const p = f.apply(this, arguments);
+    if (Date.now() - lastTap < 1500) { show(); p.then(hide, hide); }
+    return p;
+  };
+})();
+</script>{% endif %}
 </body>
 </html>
