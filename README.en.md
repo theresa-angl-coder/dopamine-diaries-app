@@ -2,9 +2,11 @@
 
 [Deutsch](README.md) · **English**
 
-A desktop app for Mac and Windows that combines a daily ADHD medication diary with data from a smartwatch
-(e.g. Garmin) and turns it into charts and a short report for your doctor.
-All data stays on your own computer.
+**Is my ADHD medication working, and what is it doing to me?**
+Dopamine Diaries collects a few short answers every day plus the data from your watch, and shows you how focus,
+mood, sleep and body change over time.
+
+A desktop app for Mac and Windows. All data stays on your own computer.
 
 > **The app itself is in German for now.** An English interface is planned; texts are kept so that it can be added later.
 > Work in progress (version 0.5). Ready-made installers: [Downloads](https://github.com/theresa-angl-coder/dopamine-diaries-download/releases/latest).

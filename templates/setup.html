@@ -3,6 +3,8 @@
 {% block content %}
 <header class="page-head">
   <h1>Einrichtung</h1>
+  {% if step == 1 %}<p style="max-width:640px; margin:0 0 18px"><b>Wirkt mein ADHS-Medikament, und was macht es mit mir?</b><br>
+    Dopamine Diaries sammelt dafür jeden Tag ein paar kurze Antworten und die Daten deiner Uhr und zeigt dir daraus, wie sich Konzentration, Stimmung, Schlaf und Körper mit der Zeit verändern.</p>{% endif %}
     <p class="small" style="margin:0">Schritt {{ step }} von {{ steps|length }} · {{ steps[step - 1] }}
     <span class="muted"> – alles lässt sich später unter Einstellungen ändern.</span></p>
   <div class="setup-steps">{% for s in steps %}<span class="{{ 'on' if loop.index <= step }}">{{ loop.index }} {{ s }}</span>{% endfor %}</div>
@@ -19,7 +21,7 @@
     <label>Name<input type="text" name="patient_name" value="{{ patient_name }}" maxlength="80" autocomplete="name" autofocus></label>
     <button class="btn">Weiter</button>
   </form>
-  <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>
+  <p class="small" style="margin-top:28px">Schon mal mit der App gearbeitet? <a href="{{ url_for('setup.restore') }}">Alte Daten einspielen →</a></p>
   {% if has_old %}<div class="banner info" style="margin-top:20px">Hier liegen noch alte Daten (z. B. von vor „Neu anfangen“).
     <p style="margin:10px 0 0"><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p></div>{% endif %}
 
@@ -54,7 +56,7 @@
     <button class="btn">Festlegen</button></form>
   {% if error %}<script>document.getElementById('pw-form').style.display = 'flex';</script>{% endif %}
   <p class="muted small" style="margin-top:28px">Ohne Passwort liegen die Daten unverschlüsselt in deinem Benutzerordner. Ein Passwort kannst du jederzeit in den Einstellungen setzen oder entfernen.</p>
-  <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>
+  <p class="small" style="margin-top:28px">Schon mal mit der App gearbeitet? <a href="{{ url_for('setup.restore') }}">Alte Daten einspielen →</a></p>
   {% if has_old %}<div class="banner info" style="margin-top:20px">Hier liegen noch alte Daten (z. B. von vor „Neu anfangen“).
     Ist das Passwort oder der Wiederherstellungs-Code wieder aufgetaucht, kannst du sie zurückholen.
     <p style="margin:10px 0 0"><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p></div>{% endif %}

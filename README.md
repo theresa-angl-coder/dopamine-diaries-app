@@ -2,9 +2,10 @@
 
 **Deutsch** · [English](README.en.md)
 
-Desktop-App für Mac und Windows, die ein tägliches Tagebuch zur ADHS-Medikation mit Werten einer Smartwatch
-(z. B. Garmin) zusammenbringt und daraus Graphen und einen Bericht für die Ärztin oder den Arzt macht.
-Alle Daten bleiben auf dem eigenen Rechner.
+**Wirkt mein ADHS-Medikament, und was macht es mit mir?**
+Dopamine Diaries sammelt dafür jeden Tag ein paar kurze Antworten und die Daten deiner Uhr und zeigt dir daraus, wie sich Konzentration, Stimmung, Schlaf und Körper mit der Zeit verändern.
+
+Desktop-App für Mac und Windows. Alle Daten bleiben auf dem eigenen Rechner.
 
 > Noch in Arbeit (Version 0.5). Fertige Installer: [Downloads](https://github.com/theresa-angl-coder/dopamine-diaries-download/releases/latest).
 > Keine medizinische Beratung: Die App zeigt nur, was du einträgst und was die Uhr misst.
