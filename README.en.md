@@ -65,23 +65,21 @@ not in the app folder:
 - Windows: `%APPDATA%\Dopamine Diaries`
 
 Nothing is sent to anyone – except to Garmin, if you connect a Garmin watch. Uninstalling keeps your data;
-delete that folder to remove it. Backups: **Einstellungen → Passwort und Sicherung** (Settings → Password and backup).
+delete that folder to remove it. Backups: **Einstellungen → Sicherung** (Settings → Backup).
 
 ## Setup
 
-A five-step assistant runs on first launch (everything can be changed later in the settings):
+A four-step assistant runs on first launch (everything can be changed later in the settings):
 
-1. **Password (optional):** encrypts the data (SQLCipher). It is kept in the system keychain (Mac Keychain,
-   Windows Credential Manager), so the app opens without typing it. You also get a **recovery code** to write
-   down. If password, code and keychain are all lost, the data cannot be opened anymore – by anyone.
-2. **Medication:** from the list or “other”, with dose and start date.
-3. **Effects and side effects:** suggestions matching the substance; remove or add your own.
-4. **Smartwatch:** Garmin (log in inside the app), another watch (file import: Apple Health export, FIT files
+1. **Medication:** from the list or “other”, with dose and start date.
+2. **Effects and side effects:** suggestions matching the substance; remove or add your own.
+3. **Smartwatch:** Garmin (log in inside the app), another watch (file import: Apple Health export, FIT files
    e.g. from Suunto, Polar, Coros, or a CSV template) or none.
-5. **Finally:** track your period, name of your project (“hours of focused work, of which for …”),
+4. **Finally:** track your period, name of your project (“hours of focused work, of which for …”),
    name shown on the report.
 
-Password and recovery code can be viewed after confirming with Touch ID / Windows Hello (or the app password).
+The app no longer offers a password for now (`OFFER_PASSWORD` in `secure.py`). Anyone who already set one can keep
+using it or remove it under **Einstellungen → Passwort und Sicherung**.
 
 ## Development
 

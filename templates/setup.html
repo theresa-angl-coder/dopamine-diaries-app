@@ -3,9 +3,10 @@
 {% block content %}
 <header class="page-head">
   <h1>Einrichtung</h1>
-  <p class="small" style="margin:0">Schritt {{ step }} von {{ steps|length }} · {{ steps[step - 1] }}
+  {% set off = 0 if offer_pw else 1 %}{# ohne Passwort-Schritt: Schritte ab „Medikament“ zählen #}
+  <p class="small" style="margin:0">Schritt {{ step - off }} von {{ steps|length - off }} · {{ steps[step - 1] }}
     <span class="muted"> – alles lässt sich später unter Einstellungen ändern.</span></p>
-  <div class="setup-steps">{% for s in steps %}<span class="{{ 'on' if loop.index <= step }}">{{ loop.index }} {{ s }}</span>{% endfor %}</div>
+  <div class="setup-steps">{% for s in steps[off:] %}<span class="{{ 'on' if loop.index + off <= step }}">{{ loop.index }} {{ s }}</span>{% endfor %}</div>
 </header>
 
 <section class="sec" data-theme="white">
@@ -75,7 +76,12 @@
   </form>
   <p class="muted small" style="margin-top:28px">„Anderes …“: eigenes Präparat mit Name, Wirkstoff, Art (Stimulans oder nicht), Einheit und Wirkdauer.</p>
   {% if meds %}<p style="margin:48px 0 20px"><a class="btn" href="{{ url_for('setup.wizard', step=3) }}">Weiter</a></p>{% endif %}
-  <p class="small"><a href="{{ url_for('setup.wizard', step=1) }}">← zurück</a>{% if not meds %} · <a href="{{ url_for('setup.wizard', step=3) }}">später eintragen →</a>{% endif %}</p>
+  <p class="small">{% if offer_pw %}<a href="{{ url_for('setup.wizard', step=1) }}">← zurück</a>{% if not meds %} · {% endif %}{% endif %}{% if not meds %}<a href="{{ url_for('setup.wizard', step=3) }}">später eintragen →</a>{% endif %}</p>
+  {% if not offer_pw %}
+  <p class="small" style="margin-top:28px">Schon eine Sicherung? <a href="{{ url_for('setup.restore') }}">Sicherung einspielen →</a></p>
+  {% if has_old %}<div class="banner info" style="margin-top:20px">Hier liegen noch alte Daten (z. B. von vor „Neu anfangen“).
+    <p style="margin:10px 0 0"><a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a></p></div>{% endif %}
+  {% endif %}
 
 {# ---------- 3 Fragen ---------- #}
 {% elif step == 3 %}

@@ -243,11 +243,11 @@
 </section>
 
 <section class="sec" data-theme="pink">
-<h2 id="passwort">Passwort und Sicherung</h2>
+<h2 id="passwort">{{ 'Passwort und Sicherung' if offer_pw else 'Sicherung' }}</h2>
 <div>
-  <p style="margin-top:0">{% if encrypted %}✓ Passwort gesetzt, die Daten sind verschlüsselt.{% else %}Kein Passwort gesetzt – die Daten liegen unverschlüsselt im Benutzerordner.{% endif %}</p>
+  <p style="margin-top:0">{% if encrypted %}✓ Passwort gesetzt, die Daten sind verschlüsselt.{% elif offer_pw %}Kein Passwort gesetzt – die Daten liegen unverschlüsselt im Benutzerordner.{% else %}Die Daten liegen nur auf diesem Rechner in deinem Benutzerordner. Eine Sicherung ab und zu schützt vor Verlust.{% endif %}</p>
   <p style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:0">
-    <a class="btn" href="{{ url_for('setup.security') }}">Passwort und Code …</a>
+    {% if offer_pw %}<a class="btn" href="{{ url_for('setup.security') }}">Passwort und Code …</a>{% endif %}
     <a class="btn secondary" href="{{ url_for('setup.backup') }}" download>Sicherung herunterladen</a>
     <a class="btn secondary" href="{{ url_for('setup.restore') }}">Sicherung einspielen …</a>
     {% if has_old %}<a class="btn secondary" href="{{ url_for('setup.old_data') }}">Alte Daten wiederherstellen …</a>{% endif %}</p>

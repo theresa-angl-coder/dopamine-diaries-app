@@ -109,21 +109,18 @@ Seitentest (auch mit verschlüsselter Datenbank; nutzt einen Temp-Ordner und ein
 
 ## Einrichtung
 
-Beim ersten Start führt ein Assistent durch fünf Schritte (alles später unter **Einstellungen** änderbar):
+Beim ersten Start führt ein Assistent durch vier Schritte (alles später unter **Einstellungen** änderbar):
 
-1. **Passwort (freiwillig):** verschlüsselt die Daten (SQLCipher). Es liegt im Schlüsselbund des Rechners
-   (Mac: Schlüsselbund, Windows: Anmeldeinformationsverwaltung), die App öffnet sich also ohne Eingabe.
-   Dazu gibt es einen **Wiederherstellungs-Code** zum Aufschreiben. Gehen Passwort, Code und Schlüsselbund
-   verloren, lassen sich die Daten nicht mehr öffnen.
-2. **Medikament:** aus der Liste (Elvanse, Medikinet retard, Ritalin LA, Concerta, Kinecteen,
+1. **Medikament:** aus der Liste (Elvanse, Medikinet retard, Ritalin LA, Concerta, Kinecteen,
    Methylphenidat unretardiert, Strattera, Intuniv) oder „Anderes …“; auch mehrere gleichzeitig.
-3. **Wirkungen und Nebenwirkungen:** Vorschlag passend zum Wirkstoff, abwählen oder eigene hinzufügen.
-4. **Smartwatch:** Garmin, andere Uhr (Datei-Import: Apple-Health-Export, FIT-Dateien z. B. von Suunto, oder CSV-Vorlage) oder ohne Uhr.
-5. **Zum Schluss:** Periode mittracken, Name des Projekts, Name im Arztbericht.
+2. **Wirkungen und Nebenwirkungen:** Vorschlag passend zum Wirkstoff, abwählen oder eigene hinzufügen.
+3. **Smartwatch:** Garmin, andere Uhr (Datei-Import: Apple-Health-Export, FIT-Dateien z. B. von Suunto, oder CSV-Vorlage) oder ohne Uhr.
+4. **Zum Schluss:** Periode mittracken, Name des Projekts, Name im Arztbericht.
 
-Unter **Einstellungen → Passwort und Sicherung**: Passwort und Code ansehen (nach Bestätigung mit
-Touch ID / Windows Hello, sonst mit dem App-Passwort), Passwort ändern oder entfernen, neuen Code erzeugen,
-„bei jedem Start fragen“, Sicherung herunterladen und einspielen.
+Unter **Einstellungen → Sicherung**: Sicherung herunterladen und einspielen.
+
+Ein Passwort (Verschlüsselung mit SQLCipher) bietet die App vorerst nicht mehr an (`OFFER_PASSWORD` in `secure.py`).
+Wer schon eins gesetzt hat, kann es weiter benutzen oder unter **Einstellungen → Passwort und Sicherung** entfernen.
 
 ## Zugriff vom Handy (freiwillig)
 

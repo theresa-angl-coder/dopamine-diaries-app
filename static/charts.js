@@ -446,22 +446,35 @@ function sportMinutesChart(el, { S, meds }) {
 }
 
 // Arbeitsstunden pro Tag: Projekt + sonstige (gestapelt), Linie = 7-Tage-Mittel aller Stunden
-function workHoursChart(el, { S, meds, project = 'Projekt' }) {
+// Mit Zyklus-Tracking: Hormone als Schema dahinter (eigene, unsichtbare Achse 0–10), Tooltip zeigt den Zyklustag
+function workHoursChart(el, { S, meds, project = 'Projekt', cycle = null }) {
   const T = theme(el);
   const tot = S.d_focus_hours, ma = S.d_project_hours;
   const maV = ma.map((m, i) => m ?? (tot[i] != null ? 0 : null));
   const rest = tot.map((t, i) => t == null ? null : Math.max(0, t - (ma[i] || 0)));
+  const cday = cycle && cycle.day_by_date ? S.diary_dates.map(d => cycle.day_by_date[d] ?? null) : null;
+  const hasCyc = !!(cday && cday.some(v => v != null));
+  const schema = (label, f, color) => ({ type: 'line', label, data: cday.map(d => d == null ? null : f(d, cycle.O)),
+    borderWidth: 0, borderColor: color, backgroundColor: color, fill: 'origin', pointRadius: 0, tension: .4,
+    spanGaps: false, yAxisID: 'yc', order: 3, legendKind: 'box', _schema: true });
+  const ds = [
+    { label: project, data: maV, backgroundColor: T.main, stack: 'h', order: 2 },
+    { label: 'Sonstiges', data: rest, backgroundColor: T.alt, stack: 'h', order: 2 },
+    { type: 'line', label: 'Ø 7 Tage (gesamt)', data: rolling(tot), borderColor: T.fg, borderWidth: 2.5,
+      pointRadius: 0, spanGaps: true, order: 1 }];
+  // Kachel ist gelb: Progesteron daher grau statt gelb, Östrogen kräftiger als im Zyklus-Graph
+  if (hasCyc) ds.push(schema('Östrogen (Schema)', oestSchema, hexA(PAL.cyan, .5)),
+                      schema('Progesteron (Schema)', progSchema, hexA(T.fg, .13)));
   return new Chart(el, { type: 'bar',
-    data: { labels: S.diary_dates.map(fmtDay), datasets: [
-      { label: project, data: maV, backgroundColor: T.main, stack: 'h', order: 2 },
-      { label: 'Sonstiges', data: rest, backgroundColor: T.alt, stack: 'h', order: 2 },
-      { type: 'line', label: 'Ø 7 Tage (gesamt)', data: rolling(tot), borderColor: T.fg, borderWidth: 2.5,
-        pointRadius: 0, spanGaps: true, order: 1 }] },
+    data: { labels: S.diary_dates.map(fmtDay), datasets: ds },
     options: opts(T, {
       plugins: { ...HL, annotation: { annotations: medAnnotations(T, meds, S.diary_dates) },
-                 tooltip: tip(T, { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} h` } }) },
+                 tooltip: tip(T, { filter: c => !c.dataset._schema,
+                   callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} h`,
+                     ...(hasCyc ? { footer: c => c.length && cday[c[0].dataIndex] ? `Zyklustag ${cday[c[0].dataIndex]}` : '' } : {}) } }) },
       scales: { x: ax(T, 'x', { stacked: true, ticks: { maxTicksLimit: 8, maxRotation: 0 } }),
-                y: ax(T, 'y', { stacked: true, beginAtZero: true, title: 'Stunden' }) } }) });
+                y: ax(T, 'y', { stacked: true, beginAtZero: true, title: 'Stunden' }),
+                ...(hasCyc ? { yc: { display: false, min: 0, max: 10, stacked: false } } : {}) } }) });
 }
 
 // Puls eines Tages nach Uhrzeit + Ø vorher zur gleichen Uhrzeit + Einnahme + Sport  (Stil „Line“)
@@ -1471,11 +1484,14 @@ const cycleX = (T, C) => ({ type: 'linear', min: .5, max: C.L + .5, ...ax(T, 'x'
   callback: v => v === C.L ? `Ø ${C.L} Tage` : `Tag ${v}` } }),
   afterBuildTicks: s => { s.ticks = [1, 8, 15, 22].filter(v => v < C.L - 3).concat(C.L).map(value => ({ value })); } });
 
+// Hormone als Schema (0–10) an Zyklustag d; Eisprung an Tag O
+const _gauss = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
+const oestSchema = (d, O) => +(10 * (.12 + .8 * _gauss(d, O - 1, 2.6) + .3 * _gauss(d, O + 7, 3.2))).toFixed(1);
+const progSchema = (d, O) => +(10 * (.04 + .8 * _gauss(d, O + 7, 3.3))).toFixed(1);
+
 function cycleMedChart(el, C) {
   const T = theme(el), days = [...Array(C.L).keys()].map(i => i + 1);
-  const g = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
-  const O = C.O, oest = days.map(d => +(10 * (.12 + .8 * g(d, O - 1, 2.6) + .3 * g(d, O + 7, 3.2))).toFixed(1));
-  const prog = days.map(d => +(10 * (.04 + .8 * g(d, O + 7, 3.3))).toFixed(1));
+  const O = C.O, oest = days.map(d => oestSchema(d, O)), prog = days.map(d => progSchema(d, O));
   const S = C.series, pt = a => a.map((v, i) => ({ x: i + 1, y: v }));
   const line = (label, data, color, w, dash) => ({ label, data: pt(data), borderColor: color, borderWidth: w, borderDash: dash || [],
     pointRadius: 0, tension: .35, spanGaps: false });

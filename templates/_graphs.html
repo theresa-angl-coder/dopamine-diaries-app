@@ -95,7 +95,7 @@
   <div data-t="sidefan"><p>Linie = Ø aller Nebenwirkungen, Fächer = Spanne.</p></div>
   <div data-t="dfan"><p>Ø je Fragengruppe pro Tag (geglättet über 3 Tage), 0–10. Wirkung und Befinden: höher = besser. Nebenwirkungen: höher = stärker.</p></div>
   <div data-t="pair"><p>Ø Puls beim Sport, {{ BL }} vs. {{ ML }}.</p></div>
-  <div data-t="work"><p>Stunden konzentriert drangeblieben, davon für {{ 'das Projekt' if a.project_name == 'Projekt' else a.project_name }}.</p><p class="muted" id="g-work-sum"></p></div>
+  <div data-t="work"><p>Stunden konzentriert drangeblieben, davon für {{ 'das Projekt' if a.project_name == 'Projekt' else a.project_name }}.{% if a.cycle %} Flächen dahinter: Hormone im Zyklus, nur als Schema.{% endif %}</p><p class="muted" id="g-work-sum"></p></div>
 </template>
 
 <dialog class="gt-dlg" id="gt-dlg">

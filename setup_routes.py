@@ -107,6 +107,8 @@ def wizard_start():
 def wizard(step):
     con = db.connect()
     step = max(1, min(step, len(STEPS)))
+    if step == 1 and not secure.OFFER_PASSWORD and not secure.encrypted():
+        return redirect(url_for("setup.wizard", step=2))
     ctx = {"step": step, "steps": STEPS, "error": None}
     if request.method == "POST":
         f = request.form
@@ -161,7 +163,7 @@ def wizard(step):
 def _ctx(con):
     import garmin_sync
     return {
-        "encrypted": secure.encrypted(), "min_pw": secure.MIN_PW, "has_cipher": secure.HAS_CIPHER,
+        "encrypted": secure.encrypted(), "offer_pw": secure.OFFER_PASSWORD or secure.encrypted(), "min_pw": secure.MIN_PW, "has_cipher": secure.HAS_CIPHER,
         "meds": db.med_rows(con), "presets": meds.PRESETS, "units": meds.UNITS, "dose_label": db.dose_label,
         "proposals": _proposals(con), "kinds": db.KINDS,
         "custom": [q for q in db.questions(con) if q["custom"]],
@@ -175,6 +177,8 @@ def _ctx(con):
 # ---------- Passwort und Code (Einstellungen) ----------
 @bp.route("/einstellungen/passwort", methods=["GET", "POST"])
 def security():
+    if not secure.OFFER_PASSWORD and not secure.encrypted():
+        return redirect(url_for("settings") + "#passwort")
     msg, error, shown, code = None, None, None, None
     if request.method == "POST":
         f, action = request.form, request.form.get("action")

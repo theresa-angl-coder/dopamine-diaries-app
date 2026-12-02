@@ -52,6 +52,10 @@ fails = []
 def check(label):
     for p in PAGES:
         r = c.get(p)
+        # ohne Passwort-Angebot leitet die Passwort-Seite unverschlüsselt zurück zu den Einstellungen
+        if p == "/einstellungen/passwort" and not secure.OFFER_PASSWORD and not secure.encrypted() \
+                and r.status_code == 302 and "/einstellungen" in r.headers.get("Location", ""):
+            continue
         if r.status_code != 200:
             fails.append(f"{label} {p}: {r.status_code} {r.headers.get('Location', '')}")
     html = c.get("/bericht").get_data(as_text=True) + c.get("/").get_data(as_text=True)

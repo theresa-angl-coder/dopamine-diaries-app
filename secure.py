@@ -39,6 +39,11 @@ class Locked(Exception):
     """Datenbank ist verschlüsselt und noch nicht entsperrt."""
 
 
+# Passwort anbieten? Vorerst aus: Einrichtung und Einstellungen ohne Passwort. Wer schon eins hat, kann es weiter
+# benutzen oder unter Einstellungen → Passwort entfernen.
+OFFER_PASSWORD = False
+
+
 def _db_path():
     import db
     return Path(db.DB_PATH)

@@ -50,7 +50,7 @@ function initGraphs(A, P, MN) {
     groups: [{ label: 'Wirkung', sets: grpSets('effect') }, { label: 'Nebenwirkungen', sets: grpSets('side') }, { label: 'Befinden', sets: grpSets('well') }] }));
   safe('g_pair', el => sportPairedChart(el, A, 'avg_hr'));
   safe('g_work', el => {
-    workHoursChart(el, { S, meds: A.meds, project: A.project_name });
+    workHoursChart(el, { S, meds: A.meds, project: A.project_name, cycle: A.cycle });
     const since = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);   // Summen der letzten 7 Tage
     let t = 0, m = 0;
     S.diary_dates.forEach((d, i) => { if (d >= since) { t += S.d_focus_hours[i] || 0; m += S.d_project_hours[i] || 0; } });

@@ -181,6 +181,8 @@ def compute(con, daily, diary, acts, med_start):
         "next": nxt.isoformat(), "next_from": (last + timedelta(days=q(.25))).isoformat(),
         "next_to": (last + timedelta(days=q(.75))).isoformat(),
         "lengths": [c["L"] for c in done],
+        # Zyklustag je Tagebuch-Tag (für die Zykluskurve in Graphen mit Datumsachse)
+        "day_by_date": {d: b + 1 for d, (b, _) in day_bin.items() if d in diary},
         # Phase je Tag der letzten 60 Tage (für „Puls heute“ beim Blättern)
         "phase_by_date": {d: phase_of(b) for d, (b, _) in day_bin.items()
                           if d >= (today - timedelta(days=60)).isoformat()},

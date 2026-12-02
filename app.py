@@ -139,6 +139,7 @@ def inject():
     return {
         "watch": db.get_setting(con, "watch", ""),
         "encrypted": secure.encrypted(),
+        "offer_pw": secure.OFFER_PASSWORD or secure.encrypted(),
         "last_sync": db.get_setting(con, "last_sync"),
         "last_import": db.get_setting(con, "last_import"),
         "last_import_info": db.get_setting(con, "last_import_info"),
