@@ -3,7 +3,7 @@
 <header class="page-head"><h1>Einstellungen</h1></header>
 
 <section class="sec" data-theme="white">
-{% set watch_open = watch not in ('other', 'none') and not garmin_connected %}
+{% set watch_open = (watch not in ('other', 'none') and not garmin_connected) or (watch == 'other' and not intervals_name and not last_import) %}
 <details class="fold" id="garmin" {{ 'open' if watch_open }}>
 <summary><h2>Smartwatch</h2><span class="fold-n">{{ {'other': 'andere Uhr' ~ (' · intervals.icu verbunden' if intervals_name else ''), 'none': 'ohne Uhr'}.get(watch, 'Garmin' ~ (' · verbunden' if garmin_connected else ' · nicht verbunden')) }}</span></summary>
 <div class="med-card set-card">

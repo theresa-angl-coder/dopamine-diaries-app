@@ -622,3 +622,31 @@ html.printing .rep-graphs > .gt[data-id=cal], html.printing .rep-graphs > .gt[da
   z-index: 1000; background: var(--black); color: var(--white); padding: 10px 18px; border-radius: 999px;
   font-size: 15px; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.25); pointer-events: none; }
 .busy[hidden] { display: none; }
+
+/* Andere Uhr: Marke wählen, dann geführte Schritte für intervals.icu (templates/_import.html) */
+.brand-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.brand-btn { font: inherit; font-size: 14px; padding: 9px 16px; background: transparent; color: var(--fg); cursor: pointer;
+  border: 0; box-shadow: inset 0 0 0 1.5px var(--fg); }
+.brand-btn:hover { background: var(--h0, rgba(0,0,0,.05)); }
+.brand-btn.on { background: var(--fg); color: var(--sbg); }
+.watch-path[hidden], .icu-step[hidden], #icu-on[hidden], #icu-setup[hidden], #imp-last[hidden] { display: none; }
+.icu-card { margin-top: 18px; padding: 18px 20px; box-shadow: inset 0 0 0 1.5px var(--fg); }
+.icu-dots { display: flex; gap: 6px; list-style: none; padding: 0; margin: 14px 0 18px; counter-reset: dot; flex-wrap: wrap; }
+.icu-dots li { counter-increment: dot; font-size: 12px; padding: 4px 10px 4px 6px; box-shadow: inset 0 0 0 1px var(--fg); opacity: .45; }
+.icu-dots li::before { content: counter(dot); display: inline-block; width: 18px; text-align: center; font-weight: 600; }
+.icu-dots li.now { opacity: 1; background: var(--fg); color: var(--sbg); }
+.icu-dots li.done { opacity: 1; }
+.icu-dots li.done::before { content: "✓"; }
+.icu-step h4 { margin: 0 0 10px; font-size: 16px; }
+.icu-step ol { margin: 0 0 14px; padding-left: 20px; }
+.icu-step ol li { margin-bottom: 6px; line-height: 1.5; }
+.icu-step ol li:empty { display: none; }
+.icu-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; }
+.icu-step kbd { font: inherit; font-weight: 600; padding: 1px 6px; box-shadow: inset 0 0 0 1px var(--fg); white-space: nowrap; }
+.dev-mock { max-width: 420px; margin: 4px 0 16px; font-size: 12px; box-shadow: inset 0 0 0 1px var(--fg); }
+.dev-mock-h { padding: 6px 10px; font-weight: 600; background: var(--h0, rgba(0,0,0,.05)); }
+.dev-mock-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; box-shadow: inset 0 1px 0 0 var(--fg); }
+.dev-mock-row i { font-style: normal; font-weight: 600; }
+.dev-mock-row.hl { background: var(--yellow); color: var(--ink); }
+#watch-guide p.worse { background: var(--pink); color: var(--ink); padding: 8px 12px; }
+#watch-guide p.better { background: none; font-weight: 600; }

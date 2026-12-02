@@ -35,7 +35,7 @@ OPEN_ENDPOINTS = {"static", "setup.unlock", "setup.start_over", "setup.old_data"
 # während der Einrichtung nötig (Garmin-Anmeldung, Sicherung einspielen)
 SETUP_ENDPOINTS = {"garmin_login", "garmin_mfa", "garmin_status", "sync_status", "garmin_logout",
                    "import_apple", "import_status", "import_csv", "import_template", "import_fit",
-                   "intervals_connect", "intervals_disconnect"}
+                   "intervals_connect", "intervals_disconnect", "watch_brand"}
 
 
 # vom Handy aus gesperrt: Passwort, Sicherung, Einrichtung, Handy-Zugang selbst
@@ -144,6 +144,7 @@ def inject():
         "last_import": db.get_setting(con, "last_import"),
         "last_import_info": db.get_setting(con, "last_import_info"),
         "intervals_name": db.get_setting(con, "intervals_name", "") if intervals_sync.is_connected(con) else "",
+        "watch_brand": db.get_setting(con, "watch_brand", ""),
         "today": date.today().isoformat(),
         "demo": "demo" in str(db.DB_PATH),
         "on_phone": bool(request.environ.get(phone.ENV_FLAG)),
@@ -701,6 +702,21 @@ def intervals_connect():
     con.commit()
     start_sync(7)
     return jsonify({"ok": True, "name": name})
+
+
+WATCH_BRANDS = {"suunto", "polar", "coros", "oura", "wahoo", "apple", "other"}
+
+
+@app.route("/watch/brand", methods=["POST"])
+def watch_brand():
+    """Marke der Uhr merken (andere Uhr) – damit Einrichtung und Einstellungen gleich den passenden Weg zeigen."""
+    brand = request.form.get("brand", "")
+    if brand not in WATCH_BRANDS:
+        return jsonify({"ok": False})
+    con = db.connect()
+    db.set_setting(con, "watch_brand", brand)
+    con.commit()
+    return jsonify({"ok": True})
 
 
 @app.route("/intervals/disconnect", methods=["POST"])

@@ -72,7 +72,7 @@ def _get(key, path, **params):
             return json.loads(r.read().decode("utf-8") or "null")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
-            raise IntervalsError("intervals.icu lehnt den Schlüssel ab. Bitte den API-Schlüssel prüfen.") from None
+            raise IntervalsError("intervals.icu kennt diesen Schlüssel nicht. Bitte in Schritt 3 noch einmal den ganzen API Key kopieren und einfügen.") from None
         if e.code == 429:
             raise IntervalsError("intervals.icu: zu viele Abrufe – bitte später noch einmal.") from None
         raise IntervalsError(f"intervals.icu antwortet mit Fehler {e.code}.") from None

@@ -1,31 +1,115 @@
-{# Datei-Import für andere Uhren – genutzt in Einstellungen und Einrichtung. Braucht last_import, last_import_info. #}
-<div style="max-width:620px" class="import-box">
-  <p class="small" id="imp-last" style="margin-top:0">{% if last_import %}Letzter Import: {{ last_import }}{% if last_import_info %} · {{ last_import_info }}{% endif %}{% else %}<span class="muted">Noch nichts importiert.</span>{% endif %}</p>
-
-  <h3 style="margin:18px 0 6px">Automatisch über intervals.icu (Suunto, Polar, Coros, Wahoo, Oura …)</h3>
-  <div id="icu-on" {{ 'hidden' if not intervals_name }}>
-    <p class="small" style="margin:0 0 8px">✓ Verbunden mit intervals.icu<span id="icu-name">{{ ' als ' ~ intervals_name if intervals_name }}</span>.
-      Neue Daten kommen beim Öffnen der Übersicht und über „aktualisieren“.</p>
-    <p style="display:flex; gap:10px; flex-wrap:wrap; margin:0"><button type="button" class="btn secondary small" id="icu-sync">Jetzt abgleichen</button>
-      <button type="button" class="btn secondary small" id="icu-off">Trennen</button></p>
+{# Andere Uhren – genutzt in Einstellungen und Einrichtung. Erst die Marke wählen, dann nur der passende Weg:
+   intervals.icu als geführte Schritte (Suunto, Polar, Coros, Oura, Wahoo), Apple Health, sonst Dateien.
+   Braucht last_import, last_import_info, intervals_name, watch_brand. #}
+{% set icu_brands = {'suunto': 'Suunto', 'polar': 'Polar', 'coros': 'COROS', 'oura': 'Oura', 'wahoo': 'Wahoo'} %}
+{% set brand = watch_brand or '' %}
+{% set path = 'icu' if brand in icu_brands else (brand if brand in ('apple', 'other') else '') %}
+<div style="max-width:640px" class="import-box" id="watch-guide" data-path="{{ path }}">
+  <h3 style="margin:0 0 4px">Welche Uhr hast du?</h3>
+  <p class="small muted" style="margin:0 0 12px">Antippen – dann zeigt die App nur die Schritte, die du für deine Uhr brauchst.</p>
+  <div class="brand-pick">
+    {% for k, label in icu_brands.items() %}<button type="button" class="brand-btn{{ ' on' if brand == k }}" data-brand="{{ k }}" data-path="icu">{{ label }}</button>{% endfor %}
+    <button type="button" class="brand-btn{{ ' on' if brand == 'apple' }}" data-brand="apple" data-path="apple">Apple Watch</button>
+    <button type="button" class="brand-btn{{ ' on' if brand == 'other' }}" data-brand="other" data-path="other">Andere / weiß nicht</button>
   </div>
-  <div id="icu-setup" {{ 'hidden' if intervals_name }}>
-    <p class="small" style="margin:0 0 6px">Einmal einrichten, danach kommen Schlaf, Ruhepuls, HRV und Trainings von selbst:</p>
-    <ol class="small" style="margin:0 0 10px; padding-left:20px">
-      <li>Auf <b>intervals.icu</b> ein kostenloses Konto anlegen.</li>
-      <li>Dort unter <b>Settings</b> die Uhr verbinden (z. B. <b>Suunto → Connect</b>), bei Suunto die
-        <b>Wellness-Daten</b> (Schlaf, Ruhepuls, HRV) einschalten und mit <b>Download Old Data</b> auch die ältere Zeit holen.</li>
-      <li>Ganz unten in den Settings bei <b>Developer Settings</b> einen <b>API Key</b> erzeugen und hier einfügen.</li>
-    </ol>
-    <form id="icu-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
-      <input type="password" name="key" placeholder="API Key von intervals.icu" autocomplete="off" style="min-width:260px" required>
-      <button class="btn">Verbinden</button>
-    </form>
-  </div>
-  <p class="small" id="icu-msg"></p>
-  <p class="muted small">Über intervals.icu gibt es keinen Puls über den ganzen Tag und keine Stresswerte – Graphen dazu bleiben
-    ausgegraut. Trainings, die nur über Strava dort ankommen, gibt intervals.icu nicht weiter. Der Schlüssel bleibt verschlüsselt auf diesem Rechner.</p>
 
+  <p class="small" id="imp-last" style="margin:14px 0 0" {{ 'hidden' if not last_import }}>{% if last_import %}Letzter Import: {{ last_import }}{% if last_import_info %} · {{ last_import_info }}{% endif %}{% endif %}</p>
+
+  {# ---------- intervals.icu: geführt ---------- #}
+  <div data-for="icu" class="watch-path" {{ 'hidden' if path != 'icu' }}>
+    <div id="icu-on" class="icu-card" {{ 'hidden' if not intervals_name }}>
+      <p style="margin:0 0 6px"><b>✓ Deine Uhr ist verbunden</b> <span class="small muted">(über intervals.icu<span id="icu-name">{{ ' als ' ~ intervals_name if intervals_name }}</span>)</span></p>
+      <p class="small" style="margin:0 0 10px">Neue Daten kommen von selbst, wenn du die Übersicht öffnest. Du musst nichts mehr tun.</p>
+      <p style="display:flex; gap:10px; flex-wrap:wrap; margin:0"><button type="button" class="btn secondary small" id="icu-sync">Jetzt abgleichen</button>
+        <button type="button" class="btn secondary small" id="icu-off">Trennen</button></p>
+      <p class="small" id="icu-on-msg" style="margin:10px 0 0"></p>
+    </div>
+
+    <div id="icu-setup" class="icu-card" {{ 'hidden' if intervals_name }}>
+      <p class="small" style="margin:0 0 4px">Deine <b class="brand-name"></b> schickt ihre Daten an die kostenlose Seite <b>intervals.icu</b>,
+        und die App holt sie von dort. Einmal einrichten, ca. 5 Minuten – danach läuft alles von selbst.</p>
+      <ol class="icu-dots" aria-label="Fortschritt">
+        <li data-n="1">Konto</li><li data-n="2">Uhr verbinden</li><li data-n="3">Schlüssel holen</li><li data-n="4">Einfügen</li>
+      </ol>
+
+      <section class="icu-step" data-n="1">
+        <h4>Konto bei intervals.icu anlegen</h4>
+        <ol class="small">
+          <li>Auf den Knopf klicken – intervals.icu öffnet sich in deinem Browser. <span class="muted">(Die Seite ist auf Englisch.)</span></li>
+          <li><b>„Sign up“</b> wählen und ein Konto mit E-Mail und Passwort anlegen. Es kostet nichts.</li>
+          <li>Du hast schon ein Konto? Dann einfach dort anmelden.</li>
+        </ol>
+        <p><a class="btn" href="https://intervals.icu/" target="_blank" rel="noopener">intervals.icu öffnen ↗</a></p>
+        <p class="small muted">Wenn du angemeldet bist, komm hierher zurück.</p>
+        <div class="icu-nav"><span></span><button type="button" class="btn" data-go="2">Erledigt, weiter →</button></div>
+      </section>
+
+      <section class="icu-step" data-n="2" hidden>
+        <h4><span class="brand-name"></span> mit intervals.icu verbinden</h4>
+        <ol class="small">
+          <li>Auf den Knopf klicken – die <b>Settings</b> (Einstellungen) von intervals.icu öffnen sich.</li>
+          <li>Dort gibt es für jede Marke ein Feld. Beim Feld <b class="brand-name"></b> auf <b>„Connect“</b> klicken.</li>
+          <li>Du landest bei <span class="brand-name"></span>: mit deinem <span class="brand-name"></span>-Konto anmelden und <b>erlauben</b>.</li>
+          <li id="icu-brand-extra"></li>
+        </ol>
+        <p><a class="btn" href="https://intervals.icu/settings" target="_blank" rel="noopener">Settings von intervals.icu öffnen ↗</a></p>
+        <p class="small muted" id="icu-brand-note"></p>
+        <div class="icu-nav"><button type="button" class="btn secondary" data-go="1">← zurück</button><button type="button" class="btn" data-go="3">Erledigt, weiter →</button></div>
+      </section>
+
+      <section class="icu-step" data-n="3" hidden>
+        <h4>Schlüssel kopieren</h4>
+        <p class="small" style="margin:0 0 8px">Damit die App deine Daten holen darf, braucht sie einen Schlüssel („API Key“) – eine lange Reihe aus Buchstaben und Zahlen.</p>
+        <ol class="small">
+          <li>Wieder die <b>Settings</b> von intervals.icu öffnen (Knopf unten).</li>
+          <li><b>Ganz nach unten scrollen</b> bis zur Überschrift <b>„Developer Settings“</b>.</li>
+          <li>Neben <b>„API Key“</b> auf <b>„View“</b> klicken. Steht dort noch kein Schlüssel, zuerst auf <b>„Generate“</b>.</li>
+          <li>Den Schlüssel markieren und kopieren: <kbd class="kb-copy">⌘ C</kbd></li>
+        </ol>
+        <div class="dev-mock" aria-hidden="true">
+          <div class="dev-mock-h">Developer Settings</div>
+          <div class="dev-mock-row"><span>Athlete ID</span><span class="muted">i123456 <i>← nicht diese</i></span></div>
+          <div class="dev-mock-row hl"><span>API Key</span><span>4fx9k2…q7  <i>← diesen kopieren</i></span></div>
+        </div>
+        <p><a class="btn" href="https://intervals.icu/settings" target="_blank" rel="noopener">Settings von intervals.icu öffnen ↗</a></p>
+        <div class="icu-nav"><button type="button" class="btn secondary" data-go="2">← zurück</button><button type="button" class="btn" data-go="4">Kopiert, weiter →</button></div>
+      </section>
+
+      <section class="icu-step" data-n="4" hidden>
+        <h4>Schlüssel hier einfügen</h4>
+        <p class="small" style="margin:0 0 8px">Ins Feld klicken und einfügen: <kbd class="kb-paste">⌘ V</kbd> – dann „Verbinden“.</p>
+        <form id="icu-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+          <input type="text" name="key" placeholder="API Key hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" style="min-width:280px; font-family:inherit" required>
+          <button class="btn">Verbinden</button>
+        </form>
+        <p class="small" id="icu-msg" style="min-height:1.4em"></p>
+        <p class="small muted">Der Schlüssel bleibt verschlüsselt auf diesem Rechner.</p>
+        <div class="icu-nav"><button type="button" class="btn secondary" data-go="3">← zurück</button><span></span></div>
+      </section>
+
+      <section class="icu-step" data-n="5" hidden>
+        <h4>Geschafft – verbunden!</h4>
+        <p class="small" id="icu-done-msg">Hole jetzt deine Daten …</p>
+        <progress id="icu-progress" style="width:100%; max-width:420px"></progress>
+        <p class="small muted" id="icu-done-hint" hidden></p>
+      </section>
+    </div>
+
+    <details class="small" style="margin-top:16px">
+      <summary>Was kommt über intervals.icu – und was nicht?</summary>
+      <p class="muted">Je nach Uhr: Schlaf, Ruhepuls, HRV und Trainings mit Puls. Puls über den ganzen Tag und Stresswerte gibt es
+        so nicht – Graphen dazu bleiben ausgegraut. Trainings, die nur über Strava bei intervals.icu ankommen, gibt intervals.icu nicht weiter.</p>
+      <p class="muted">Lieber ohne intervals.icu? Dann oben „Andere / weiß nicht“ wählen – dort geht es per Datei.</p>
+    </details>
+  </div>
+
+  {# ---------- Andere / weiß nicht ---------- #}
+  <div data-for="other" class="watch-path" {{ 'hidden' if path != 'other' }}>
+    <p class="small" style="margin:18px 0 0">Am einfachsten ist es, wenn deine Uhr bei <b>intervals.icu</b> dabei ist (z. B. Suunto, Polar, COROS, Oura, Wahoo –
+      dann oben die Marke antippen). Sonst gehen Dateien:</p>
+  </div>
+
+  <div data-for="apple other" class="watch-path" {{ 'hidden' if path not in ('apple', 'other') }}>
   <h3 style="margin:24px 0 6px">Apple Health (Apple Watch, iPhone)</h3>
   <ol class="small" style="margin:0 0 10px; padding-left:20px">
     <li>iPhone: <b>Health-App → Profilbild</b> (oben rechts) <b>→ „Alle Gesundheitsdaten exportieren“</b>.</li>
@@ -48,6 +132,9 @@
     einschalten, dann landen die Daten (je nach Hersteller Workouts, Schlaf, Schritte, Puls) in der Health-App und kommen mit diesem Export mit.
     <b>Suunto</b> gibt an Apple Health vermutlich nur Trainings, Schritte und Puls weiter, keinen Schlaf und keine HRV – dafür besser intervals.icu oben.</p>
 
+  </div>
+
+  <div data-for="other" class="watch-path" {{ 'hidden' if path != 'other' }}>
   <h3 style="margin:24px 0 6px">Trainings als FIT-Datei (Suunto, Polar, Coros …)</h3>
   <p class="small" style="margin:0 0 10px">Nur nötig ohne intervals.icu. Per FIT-Datei kommen nur Trainings, jedes muss einzeln exportiert werden. <b>Suunto-App:</b> Training öffnen → <b>⋯</b> oben rechts →
     <b>Exportieren → FIT</b>. Mehrere Dateien auf einmal oder als ZIP gehen. Übernommen werden Training, Dauer, Distanz und Puls;
@@ -83,35 +170,108 @@
     </form>
     <div class="imp-csv-msg small"></div>
   </details>
+  </div>
 </div>
 
 <script>
 (function () {
-  const im = document.getElementById('icu-msg'), say = (t, cls) => { im.textContent = t; im.className = 'small ' + (cls || 'muted'); };
-  function follow() {
+  const root = document.getElementById('watch-guide');
+  const $ = s => root.querySelector(s), $$ = s => root.querySelectorAll(s);
+  const BRANDS = {
+    suunto: { name: 'Suunto',
+      extra: 'Zurück in den Settings beim Suunto-Feld, falls angeboten, das Häkchen für <b>Wellness</b> (Schlaf, Ruhepuls, HRV) setzen und auf <b>„Download Old Data“</b> klicken – so kommen auch die Wochen vor heute (wichtig für den Vergleich „vorher“).',
+      note: 'Suunto gibt vor allem Trainings weiter; Schlaf und HRV nur, wenn Suunto sie freigibt.' },
+    polar: { name: 'Polar',
+      extra: 'Zurück in den Settings beim Polar-Feld die Häkchen für <b>Aktivitäten</b> und <b>Wellness</b> (Schlaf, Nightly Recharge) setzen.',
+      note: 'Polar gibt Trainings, Schlaf und HRV weiter.' },
+    coros: { name: 'COROS',
+      extra: 'Falls angeboten, auch die älteren Trainings laden lassen („Download Old Data“).',
+      note: 'COROS gibt vor allem Trainings weiter; Schlaf und HRV eventuell nicht.' },
+    oura: { name: 'Oura',
+      extra: 'Fertig – mehr ist bei Oura nicht nötig.',
+      note: 'Vom Oura-Ring kommen Schlaf, Ruhepuls und HRV. Trainings trägst du im Tagebuch ein.' },
+    wahoo: { name: 'Wahoo',
+      extra: 'Fertig – mehr ist bei Wahoo nicht nötig.',
+      note: 'Von Wahoo kommen nur Trainings, kein Schlaf und keine HRV.' },
+  };
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  $$('.kb-copy').forEach(k => k.textContent = mac ? '⌘ C' : 'Strg + C');
+  $$('.kb-paste').forEach(k => k.textContent = mac ? '⌘ V' : 'Strg + V');
+
+  function setBrand(brand, path, save) {
+    root.dataset.path = path;
+    $$('.brand-btn').forEach(b => b.classList.toggle('on', b.dataset.brand === brand));
+    $$('.watch-path').forEach(d => d.hidden = !d.dataset.for.split(' ').includes(path));
+    const b = BRANDS[brand];
+    if (b) {
+      $$('.brand-name').forEach(e => e.textContent = b.name);
+      $('#icu-brand-extra').innerHTML = b.extra;
+      $('#icu-brand-note').textContent = b.note;
+    }
+    if (save) {
+      const fd = new FormData(); fd.append('brand', brand);
+      fetch('{{ url_for("watch_brand") }}', { method: 'POST', body: fd }).catch(() => {});
+    }
+  }
+  $$('.brand-btn').forEach(b => b.addEventListener('click', () => { setBrand(b.dataset.brand, b.dataset.path, true); go(1); }));
+  const cur = root.querySelector('.brand-btn.on');
+  if (cur) setBrand(cur.dataset.brand, cur.dataset.path, false);
+
+  function go(n) {
+    $$('.icu-step').forEach(s => s.hidden = s.dataset.n !== String(n));
+    $$('.icu-dots li').forEach(li => { const k = +li.dataset.n; li.className = k < n ? 'done' : (k === n ? 'now' : ''); });
+    if (n === 4) setTimeout(() => $('#icu-form input').focus(), 50);
+  }
+  $$('[data-go]').forEach(b => b.addEventListener('click', () => {
+    go(+b.dataset.go);
+    $('#icu-setup').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }));
+  go(1);
+
+  const im = $('#icu-msg'), say = (el, t, cls) => { el.textContent = t; el.className = 'small ' + (cls || 'muted'); };
+  function follow(el, done) {
     fetch('{{ url_for("sync_status") }}').then(r => r.json()).then(s => {
-      if (s.running) { say(s.log[s.log.length - 1] || 'Hole Daten …'); setTimeout(follow, 1000); }
-      else if (s.error) say(s.error, 'worse');
-      else say('✓ ' + (s.log[s.log.length - 1] || 'Fertig.'), 'better');
+      if (s.running) { say(el, s.log[s.log.length - 1] || 'Hole Daten …'); setTimeout(() => follow(el, done), 1000); }
+      else if (s.error) { say(el, s.error, 'worse'); done && done(false, s); }
+      else { say(el, '✓ ' + (s.log[s.log.length - 1] || 'Fertig.'), 'better'); done && done(true, s); }
     });
   }
-  document.getElementById('icu-form').addEventListener('submit', ev => {
-    ev.preventDefault(); say('Prüfe Schlüssel …');
+  $('#icu-form').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const inp = ev.target.key, key = inp.value.replace(/\s+/g, '');
+    inp.value = key;
+    if (/^i?\d+$/.test(key)) return say(im, 'Das ist die „Athlete ID“, nicht der Schlüssel. Bitte die lange Reihe neben „API Key“ kopieren (Schritt 3).', 'worse');
+    if (key.length < 8) return say(im, 'Das Feld ist leer oder zu kurz. Bitte den Schlüssel aus Schritt 3 einfügen.', 'worse');
+    say(im, 'Prüfe Schlüssel …');
+    ev.target.querySelector('button').disabled = true;
     fetch('{{ url_for("intervals_connect") }}', { method: 'POST', body: new FormData(ev.target) }).then(r => r.json()).then(s => {
-      if (!s.ok) return say(s.error, 'worse');
-      document.getElementById('icu-name').textContent = ' als ' + s.name;
-      document.getElementById('icu-setup').hidden = true; document.getElementById('icu-on').hidden = false;
-      ev.target.reset(); follow();
-    }).catch(() => say('Verbinden fehlgeschlagen.', 'worse'));
+      ev.target.querySelector('button').disabled = false;
+      if (!s.ok) return say(im, s.error, 'worse');
+      $('#icu-name').textContent = ' als ' + s.name;
+      ev.target.reset(); say(im, '');
+      go(5);
+      const msg = $('#icu-done-msg'), bar = $('#icu-progress'), hint = $('#icu-done-hint');
+      follow(msg, (ok, st) => {
+        bar.hidden = true;
+        const last = (st.log || [])[st.log.length - 1] || '';
+        const m = last.match(/(\d+) Tage, (\d+) Trainings/);
+        if (ok && m && +m[1] === 0 && +m[2] === 0) {
+          hint.hidden = false;
+          hint.textContent = 'Noch keine Daten angekommen – das ist normal, wenn du die Uhr gerade erst verbunden hast. intervals.icu braucht dafür manchmal ein paar Minuten bis Stunden. Die App schaut beim nächsten Öffnen der Übersicht wieder nach.';
+        }
+        if (ok && !hint.textContent) { hint.hidden = false; hint.textContent = 'Ab jetzt kommen neue Daten von selbst. Du kannst weitermachen.'; }
+      });
+    }).catch(() => { ev.target.querySelector('button').disabled = false;
+      say(im, 'Verbinden hat nicht geklappt. Ist der Rechner mit dem Internet verbunden?', 'worse'); });
   });
-  document.getElementById('icu-sync').addEventListener('click', () => {
+  $('#icu-sync').addEventListener('click', () => {
     const fd = new FormData(); fd.append('days', 14);
-    fetch('/sync', { method: 'POST', body: fd }).then(follow);
+    fetch('/sync', { method: 'POST', body: fd }).then(() => follow($('#icu-on-msg')));
   });
-  document.getElementById('icu-off').addEventListener('click', () => {
+  $('#icu-off').addEventListener('click', () => {
+    if (!confirm('Verbindung zu intervals.icu trennen? Bereits geladene Daten bleiben.')) return;
     fetch('{{ url_for("intervals_disconnect") }}', { method: 'POST' }).then(() => {
-      document.getElementById('icu-setup').hidden = false; document.getElementById('icu-on').hidden = true;
-      say('Getrennt. Bereits geladene Daten bleiben.');
+      $('#icu-setup').hidden = false; $('#icu-on').hidden = true; go(1);
     });
   });
 })();
@@ -129,7 +289,7 @@
     if (s.error) { msg.textContent = s.error; msg.className = 'small worse'; }
     else if (s.result) {
       msg.textContent = '✓ ' + s.message; msg.className = 'small better';
-      last.textContent = 'Letzter Import: gerade eben · Apple Health: ' + s.message.replace(' importiert.', '');
+      last.hidden = false; last.textContent = 'Letzter Import: gerade eben · Apple Health: ' + s.message.replace(' importiert.', '');
     }
   }
   function poll() { fetch('{{ url_for("import_status") }}').then(r => r.json()).then(show); }
@@ -152,7 +312,7 @@
     fetch(form.dataset.url || '{{ url_for("import_csv") }}', { method: 'POST', body: new FormData(form) }).then(r => r.json()).then(s => {
       out.textContent = '';
       if (s.ok) { out.textContent = '✓ ' + s.message; out.className = 'imp-csv-msg small better';
-        last.textContent = 'Letzter Import: gerade eben · ' + s.message; form.reset();
+        last.hidden = false; last.textContent = 'Letzter Import: gerade eben · ' + s.message; form.reset();
         if (!(s.errors || []).length) return; }
       else out.className = 'imp-csv-msg small worse';
       const p = document.createElement('p'); p.style.margin = '6px 0 2px';
