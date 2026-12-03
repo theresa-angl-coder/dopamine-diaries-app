@@ -11,27 +11,27 @@
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; color: var(--ink);
-               font: 400 11.5px/1.6 var(--mono); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+               font: 400 11px/1.5 var(--mono); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html { background: var(--ink); }
   b { font-weight: 500; }
-  body { height: 296mm; display: flex; flex-direction: column; }
-  section { padding: 7mm 18mm 6mm; }
+  body { height: 297mm; overflow: hidden; display: flex; flex-direction: column; }
+  section { padding: 6mm 18mm 5mm; }
   section:last-child { flex: 1; }
   .violet { background: var(--violet); } .pink { background: var(--pink); }
   .cyan { background: var(--cyan); } .yellow { background: var(--yellow); }
   .black { background: var(--ink); color: var(--white); }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; }
-  .logo { width: 24mm; height: 24mm; border-radius: 50%; }
-  h1 { font: 300 46px/1 var(--sans); letter-spacing: -.035em; margin: 0 0 12px; }
-  h2 { font: 300 28px/1.1 var(--sans); letter-spacing: -.03em; margin: 0 0 12px;
+  .logo { width: 20mm; height: 20mm; border-radius: 50%; }
+  h1 { font: 300 40px/1 var(--sans); letter-spacing: -.035em; margin: 0 0 10px; }
+  h2 { font: 300 24px/1.1 var(--sans); letter-spacing: -.03em; margin: 0 0 8px;
        display: flex; gap: 14px; align-items: baseline; }
-  h2 .n { font: 400 11.5px var(--mono); letter-spacing: 0; }
-  p { margin: 0 0 8px; max-width: 150mm; }
+  h2 .n { font: 400 11px var(--mono); letter-spacing: 0; }
+  p { margin: 0 0 6px; max-width: 160mm; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; }
-  .item { border-top: 1px solid var(--ink); padding: 8px 0 10px; }
-  .item h3 { font: 500 11.5px/1.4 var(--mono); margin: 0 0 4px; }
+  .item { border-top: 1px solid var(--ink); padding: 6px 0 4px; }
+  .item h3 { font: 500 11px/1.4 var(--mono); margin: 0 0 4px; }
   ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
-  ol li { counter-increment: s; border-top: 1px solid var(--ink); padding: 5px 0 5px 28px; position: relative; }
+  ol li { counter-increment: s; border-top: 1px solid var(--ink); padding: 3px 0 3px 28px; position: relative; }
   ol li::before { content: counter(s); position: absolute; left: 0; font-weight: 500; }
   code { white-space: nowrap; font: inherit; background: rgba(247,247,245,.55); padding: 0 4px; }
   .small { font-size: 10px; opacity: .8; }
@@ -77,7 +77,7 @@
     <li><b>Uhr</b> – Garmin, andere Uhr (intervals.icu oder Datei-Import) oder keine</li>
     <li><b>Optional</b> – Zyklus, Gewicht, Projekt</li>
   </ol>
-  <p class="small" style="margin-top:10px">Alles später unter Einstellungen änderbar.</p>
+  <p class="small" style="margin-top:6px">Alles später unter Einstellungen änderbar.</p>
 </section>
 
 <section class="yellow">
