@@ -1101,15 +1101,18 @@ function weekRadarChart(el, A, medName = 'Medikament') {
 }
 
 // Nebenwirkungen je Woche als Radar: eine Achse je Nebenwirkung (Ø Stärke 0–10, außen = stärker),
-// eine Fläche je Woche seit Start (neueste kräftig, ältere als immer blassere Linien), Karo = vor dem Medikament.
+// diese Woche als schwarze Umrisslinie, ältere Wochen als durchsichtige Flächen in verschiedenen Farben, Karo = vor dem Medikament.
+// Höchstens 4 Wochen: bei mehr Wochen gleichmäßig verteilt von Woche 1 bis jetzt (Abstände werden größer).
 const SIDE_RADAR_WEEKS = 4;
 function sideWeekRadar(el, A, baseLabel = 'vorher') {
   const T = theme(el), S = A.series || {};
   const rows = (A.symptom_table || []).filter(r => r.kind === 'side');
   if (rows.length < 3) { el.parentElement.innerHTML = '<p class="muted" style="margin:0">Braucht mindestens 3 Nebenwirkungs-Fragen.</p>'; return null; }
   const n = Math.max(...rows.map(r => r.weeks.length));
-  const wk = [];   // Wochen mit mindestens einem Eintrag, neueste zuerst
-  for (let w = n - 1; w >= 0 && wk.length < SIDE_RADAR_WEEKS; w--) if (rows.some(r => r.weeks[w])) wk.push(w);
+  const all = [];   // Wochen mit mindestens einem Eintrag, neueste zuerst
+  for (let w = n - 1; w >= 0; w--) if (rows.some(r => r.weeks[w])) all.push(w);
+  const K = SIDE_RADAR_WEEKS, wk = all.length <= K ? all
+    : [...new Set(Array.from({ length: K }, (_, k) => all[Math.round(k * (all.length - 1) / (K - 1))]))];
   if (!wk.length) { el.parentElement.innerHTML = '<p class="muted" style="margin:0">Seit Start noch keine Nebenwirkungen eingetragen.</p>'; return null; }
   const range = w => { const a = addDays(A.start, w * 7); let b = addDays(a, 6); const t = new Date().toISOString().slice(0, 10);
     if (b > t) b = t; return `${+a.slice(8)}.${a.slice(5, 7) === b.slice(5, 7) ? '' : +a.slice(5, 7) + '.'}–${dm(b)}`; };
@@ -1120,13 +1123,13 @@ function sideWeekRadar(el, A, baseLabel = 'vorher') {
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; });
   const hasBase = base.filter(v => v != null).length >= 3;
   const val = (r, w) => r.weeks[w] ? Math.round(r.weeks[w].mean * 10) / 10 : null;
-  const fade = [1, .7, .45, .25];
+  const cols = T.cat.filter(c => c !== PAL.black && c !== PAL.white && c !== T.bg);
   const ds = wk.map((w, i) => i === 0
-    ? { label: wname(w, i), data: rows.map(r => val(r, w)), backgroundColor: hexA(T.main, .8), borderColor: PAL.black, borderWidth: 2,
-        pointBackgroundColor: PAL.black, pointRadius: 3.5, pointHoverRadius: 6, spanGaps: true, order: 0, _w: w }
-    : { label: wname(w, i), data: rows.map(r => val(r, w)), backgroundColor: 'transparent', borderColor: hexA(PAL.black, fade[i]),
-        borderWidth: 1.5, borderDash: i > 1 ? [5, 4] : [], legendKind: i > 1 ? 'dash' : 'line', pointRadius: 2,
-        pointBackgroundColor: hexA(PAL.black, fade[i]), pointHoverRadius: 5, spanGaps: true, order: i, _w: w });
+    ? { label: wname(w, i), data: rows.map(r => val(r, w)), backgroundColor: 'transparent', borderColor: PAL.black, borderWidth: 2.5,
+        legendKind: 'line', pointBackgroundColor: PAL.black, pointRadius: 3.5, pointHoverRadius: 6, spanGaps: true, order: 0, _w: w }
+    : { label: wname(w, i), data: rows.map(r => val(r, w)), backgroundColor: hexA(cols[(i - 1) % cols.length], .4),
+        borderColor: hexA(cols[(i - 1) % cols.length], .9), borderWidth: 1, pointRadius: 0, pointHoverRadius: 5,
+        pointBackgroundColor: cols[(i - 1) % cols.length], spanGaps: true, order: i, _w: w });
   if (hasBase) ds.push({ label: baseLabel, data: base.map(v => v == null ? null : Math.round(v * 10) / 10),
     backgroundColor: karo('rgba(0,0,0,0)', hexA(T.fg, .55)), legendColor: 'transparent', borderColor: T.fg, borderWidth: 1,
     pointRadius: 0, spanGaps: true, order: 9 });
